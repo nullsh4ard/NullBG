@@ -301,18 +301,18 @@ export function StudioCanvas({
         : t.stageProcessing;
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/70 px-3 py-2.5 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50/70 px-3 py-2 sm:px-4">
         {/* View Modes */}
-        <div className="flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-semibold shadow-2xs">
+        <div className="flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
           <button
             type="button"
             onClick={() => onViewModeChange('result')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
               viewMode === 'result'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-neutral-950 text-white'
+                : 'text-neutral-600 hover:text-neutral-950'
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
@@ -325,10 +325,10 @@ export function StudioCanvas({
               onBrushModeChange('none');
             }}
             disabled={job.status !== 'done'}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer disabled:opacity-40 ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-40 ${
               viewMode === 'split'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-neutral-950 text-white'
+                : 'text-neutral-600 hover:text-neutral-950'
             }`}
           >
             <SplitSquareHorizontal className="h-3.5 w-3.5" />
@@ -340,10 +340,10 @@ export function StudioCanvas({
               onViewModeChange('original');
               onBrushModeChange('none');
             }}
-            className={`rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer ${
+            className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
               viewMode === 'original'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-neutral-950 text-white'
+                : 'text-neutral-600 hover:text-neutral-950'
             }`}
           >
             {t.viewOriginal}
@@ -353,14 +353,14 @@ export function StudioCanvas({
         {/* Refine Brush Tools */}
         {job.status === 'done' && viewMode !== 'original' && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-semibold shadow-2xs">
+            <div className="flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => onBrushModeChange('none')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 cursor-pointer ${
                   brushMode === 'none'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-neutral-950 text-white'
+                    : 'text-neutral-600 hover:text-neutral-950'
                 }`}
                 title={t.brushOff}
               >
@@ -372,10 +372,10 @@ export function StudioCanvas({
                   onViewModeChange('result');
                   onBrushModeChange(brushMode === 'erase' ? 'none' : 'erase');
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 cursor-pointer ${
                   brushMode === 'erase'
                     ? 'bg-rose-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-neutral-600 hover:text-neutral-950'
                 }`}
               >
                 <Eraser className="h-3.5 w-3.5" />
@@ -387,10 +387,10 @@ export function StudioCanvas({
                   onViewModeChange('result');
                   onBrushModeChange(brushMode === 'restore' ? 'none' : 'restore');
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 cursor-pointer ${
                   brushMode === 'restore'
                     ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-neutral-600 hover:text-neutral-950'
                 }`}
               >
                 <Paintbrush className="h-3.5 w-3.5" />
@@ -399,17 +399,17 @@ export function StudioCanvas({
             </div>
 
             {brushMode !== 'none' && (
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs">
-                <span className="text-slate-500 font-medium">{t.brushSize}</span>
+              <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
+                <span className="text-neutral-500 font-medium">{t.brushSize}</span>
                 <input
                   type="range"
                   min={8}
                   max={140}
                   value={brushSize}
                   onChange={(e) => onBrushSizeChange(Number(e.target.value))}
-                  className="w-20 accent-blue-600 cursor-pointer"
+                  className="w-20 accent-neutral-950 cursor-pointer"
                 />
-                <span className="w-7 text-right font-mono text-slate-700">{brushSize}</span>
+                <span className="w-7 text-right font-mono text-neutral-700">{brushSize}</span>
               </div>
             )}
 
@@ -419,7 +419,7 @@ export function StudioCanvas({
                 onClick={onUndo}
                 disabled={job.history.undoStack.length === 0}
                 title={t.undo}
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700 hover:bg-neutral-50 disabled:opacity-35 cursor-pointer"
               >
                 <Undo2 className="h-4 w-4" />
               </button>
@@ -428,7 +428,7 @@ export function StudioCanvas({
                 onClick={onRedo}
                 disabled={job.history.redoStack.length === 0}
                 title={t.redo}
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700 hover:bg-neutral-50 disabled:opacity-35 cursor-pointer"
               >
                 <Redo2 className="h-4 w-4" />
               </button>
@@ -437,7 +437,7 @@ export function StudioCanvas({
                 onClick={onResetMask}
                 disabled={job.history.undoStack.length === 0}
                 title={t.resetMask}
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-35 cursor-pointer"
+                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700 hover:bg-neutral-50 disabled:opacity-35 cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -446,11 +446,11 @@ export function StudioCanvas({
         )}
 
         {/* Zoom Controls */}
-        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700">
+        <div className="flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-1.5 py-0.5 text-xs font-medium text-neutral-700">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-            className="rounded-md p-1 hover:bg-slate-100 cursor-pointer"
+            className="rounded-md p-1 hover:bg-neutral-100 cursor-pointer"
             aria-label="Zoom out"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -458,14 +458,14 @@ export function StudioCanvas({
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="min-w-[3.2rem] rounded-md px-1.5 py-0.5 text-center hover:bg-slate-100 cursor-pointer"
+            className="min-w-[3.2rem] rounded-md px-1.5 py-0.5 text-center hover:bg-neutral-100 cursor-pointer"
           >
             {zoom === 1 ? t.zoomFit : `${Math.round(zoom * 100)}%`}
           </button>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
-            className="rounded-md p-1 hover:bg-slate-100 cursor-pointer"
+            className="rounded-md p-1 hover:bg-neutral-100 cursor-pointer"
             aria-label="Zoom in"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -474,10 +474,10 @@ export function StudioCanvas({
       </div>
 
       {/* Main Viewport */}
-      <div className="relative flex flex-1 items-center justify-center overflow-auto bg-slate-100/90 p-4 sm:p-6 min-h-[380px] lg:min-h-[540px]">
+      <div className="relative flex flex-1 items-center justify-center overflow-auto bg-neutral-100/70 p-4 sm:p-6 min-h-[380px] lg:min-h-[540px]">
         <div
           ref={stageRef}
-          className="relative inline-flex items-center justify-center overflow-hidden rounded-xl shadow-md ring-1 ring-slate-200 bg-checkerboard select-none"
+          className="relative inline-flex items-center justify-center overflow-hidden rounded-xl ring-1 ring-neutral-200 bg-checkerboard select-none"
           style={{
             transform: `scale(${zoom})`,
             transformOrigin: 'center center',
@@ -539,12 +539,12 @@ export function StudioCanvas({
                   className="h-full w-full object-contain"
                   draggable={false}
                 />
-                <span className="absolute left-3 top-3 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                <span className="absolute left-3 top-3 rounded-full bg-neutral-950/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                   {t.splitOriginalLabel}
                 </span>
               </div>
 
-              <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-blue-600/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+              <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-neutral-900 shadow-xs backdrop-blur-xs">
                 {t.splitResultLabel}
               </span>
 
@@ -569,8 +569,8 @@ export function StudioCanvas({
                 className="absolute inset-y-0 z-10 w-6 -translate-x-1/2 cursor-ew-resize touch-none flex items-center justify-center"
                 style={{ left: `${splitPos}%` }}
               >
-                <div className="h-full w-0.5 bg-white shadow-[0_0_6px_rgba(0,0,0,0.5)]" />
-                <div className="absolute flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-lg">
+                <div className="h-full w-0.5 bg-white shadow-[0_0_6px_rgba(0,0,0,0.4)]" />
+                <div className="absolute flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-neutral-950 text-white shadow-md">
                   <SplitSquareHorizontal className="h-4 w-4" />
                 </div>
               </div>
@@ -579,21 +579,19 @@ export function StudioCanvas({
 
           {/* Processing Overlay */}
           {isProcessing && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-6 text-center text-white backdrop-blur-[2px]">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-blue-400/35 to-transparent animate-scan-beam" />
-
-              <div className="relative z-10 flex max-w-xs flex-col items-center rounded-2xl bg-slate-900/90 p-5 shadow-2xl ring-1 ring-white/15">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
-                <p className="mt-3 text-sm font-semibold">{stageLabel}</p>
-                <div className="mt-3 h-2 w-56 overflow-hidden rounded-full bg-slate-700">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-neutral-950/50 p-6 text-center text-white backdrop-blur-[2px]">
+              <div className="relative z-10 flex max-w-xs flex-col items-center rounded-2xl bg-neutral-950/90 p-5 shadow-xl ring-1 ring-white/15">
+                <Loader2 className="h-6 w-6 animate-spin text-white" />
+                <p className="mt-3 text-sm font-medium">{stageLabel}</p>
+                <div className="mt-3 h-1.5 w-52 overflow-hidden rounded-full bg-neutral-800">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-200"
+                    className="h-full rounded-full bg-white transition-all duration-200"
                     style={{ width: `${Math.max(8, job.progress)}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-xs font-mono text-slate-300">{job.progress}%</p>
+                <p className="mt-1.5 text-xs font-mono text-neutral-400">{job.progress}%</p>
                 {job.stage === 'downloading_model' && (
-                  <p className="mt-2 text-[11px] leading-snug text-slate-400">
+                  <p className="mt-2 text-[11px] leading-snug text-neutral-400">
                     {t.stageFirstRunNote}
                   </p>
                 )}
@@ -603,16 +601,16 @@ export function StudioCanvas({
 
           {/* Error Overlay */}
           {job.status === 'error' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/65 p-6 text-center text-white backdrop-blur-xs">
-              <div className="max-w-sm rounded-2xl bg-slate-900 p-5 shadow-xl ring-1 ring-rose-500/40">
-                <AlertTriangle className="mx-auto h-8 w-8 text-rose-400" />
-                <p className="mt-2 text-sm font-bold">{t.errorTitle}</p>
-                <p className="mt-1 text-xs text-slate-300 break-words">{job.error}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-neutral-950/60 p-6 text-center text-white backdrop-blur-xs">
+              <div className="max-w-sm rounded-2xl bg-neutral-950 p-5 shadow-xl ring-1 ring-white/15">
+                <AlertTriangle className="mx-auto h-7 w-7 text-rose-400" />
+                <p className="mt-2 text-sm font-semibold">{t.errorTitle}</p>
+                <p className="mt-1 text-xs text-neutral-400 break-words">{job.error}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                    className="rounded-lg bg-white px-4 py-2 text-xs font-medium text-neutral-950 hover:bg-neutral-200 cursor-pointer"
                   >
                     {t.retryButton}
                   </button>
@@ -623,7 +621,7 @@ export function StudioCanvas({
                       setClearingCache(true);
                       await onClearCache();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
                   >
                     <RotateCcw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
                     <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>

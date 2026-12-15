@@ -42,7 +42,7 @@ export function BatchStrip({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-3 py-2.5">
       <div className="flex flex-1 items-center gap-2 overflow-x-auto py-0.5">
         <input
           ref={inputRef}
@@ -56,7 +56,7 @@ export function BatchStrip({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-[10px] font-semibold text-slate-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
+          className="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-[10px] font-medium text-neutral-600 transition-colors hover:border-neutral-500 hover:text-neutral-950 cursor-pointer"
           title={t.batchAddMore}
         >
           <Plus className="h-4 w-4" />
@@ -70,8 +70,8 @@ export function BatchStrip({
               key={job.id}
               className={`group relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                 isActive
-                  ? 'border-blue-600 ring-2 ring-blue-500/25'
-                  : 'border-slate-200 hover:border-slate-300'
+                  ? 'border-neutral-950'
+                  : 'border-neutral-200 hover:border-neutral-400'
               }`}
             >
               <button
@@ -90,7 +90,7 @@ export function BatchStrip({
               {/* Status badge */}
               <span className="pointer-events-none absolute bottom-1 left-1 flex h-4 w-4 items-center justify-center rounded-full bg-white/95 shadow-xs">
                 {job.status === 'processing' || job.status === 'queued' ? (
-                  <Loader2 className="h-2.5 w-2.5 animate-spin text-blue-600" />
+                  <Loader2 className="h-2.5 w-2.5 animate-spin text-neutral-900" />
                 ) : job.status === 'done' ? (
                   <Check className="h-2.5 w-2.5 text-emerald-600" />
                 ) : (
@@ -105,7 +105,7 @@ export function BatchStrip({
                   e.stopPropagation();
                   onRemoveJob(job.id);
                 }}
-                className="absolute right-0.5 top-0.5 hidden h-4 w-4 items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-rose-600 group-hover:flex cursor-pointer"
+                className="absolute right-0.5 top-0.5 hidden h-4 w-4 items-center justify-center rounded-full bg-neutral-950/80 text-white hover:bg-rose-600 group-hover:flex cursor-pointer"
                 aria-label={`Remove ${job.name}`}
               >
                 <X className="h-2.5 w-2.5" />
@@ -120,7 +120,7 @@ export function BatchStrip({
           type="button"
           disabled={zipping}
           onClick={onDownloadAllZip}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-neutral-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
         >
           <FolderArchive className="h-4 w-4" />
           <span>{zipping ? '...' : t.batchDownloadZip}</span>

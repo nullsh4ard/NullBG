@@ -12,41 +12,37 @@ const REPO_URL =
 
 export function Footer({ t }: FooterProps) {
   return (
-    <footer className="mt-auto border-t border-slate-200/80 bg-white/80 backdrop-blur-xs">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:px-6">
+    <footer className="mt-auto border-t border-neutral-200/80 bg-white">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-neutral-500 sm:flex-row sm:px-6">
         <a
           href={AUTHOR_PROFILE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-700 shadow-2xs transition-all hover:border-blue-300 hover:shadow-xs"
+          className="group inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-neutral-600 transition-colors hover:border-neutral-400 hover:text-neutral-950"
         >
           <img
             src={AUTHOR_AVATAR_URL}
             alt="NullSh4rd"
-            width={24}
-            height={24}
+            width={20}
+            height={20}
             loading="lazy"
-            className="h-6 w-6 rounded-full object-cover ring-1 ring-slate-200"
+            className="h-5 w-5 rounded-full object-cover ring-1 ring-neutral-200"
           />
           <span>
             {t.madeBy}{' '}
-            <strong className="font-semibold text-slate-900 group-hover:text-blue-600">
-              NullSh4rd
-            </strong>
+            <strong className="font-medium text-neutral-950">NullSh4rd</strong>
           </span>
-          <ExternalLink className="h-3 w-3 text-slate-400 group-hover:text-blue-500" />
+          <ExternalLink className="h-3 w-3 text-neutral-400 group-hover:text-neutral-700" />
         </a>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
-          <span className="font-medium text-slate-600">
-            © 2026 NullSh4rd • GNU AGPL-3.0
-          </span>
-          <span className="hidden text-slate-300 sm:inline">|</span>
+        <div className="flex items-center gap-3">
+          <span>© 2026 NullSh4rd · GNU AGPL-3.0</span>
+          <span className="text-neutral-300">·</span>
           <a
             href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-blue-600 hover:underline"
+            className="hover:text-neutral-950 hover:underline"
           >
             {t.footerOpenSource}
           </a>

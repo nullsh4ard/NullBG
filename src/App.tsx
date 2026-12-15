@@ -525,7 +525,7 @@ export function App() {
   }, [jobs, zipping, buildJobBlob]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-white text-neutral-950">
       <Navbar
         t={t}
         lang={lang}

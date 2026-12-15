@@ -1,15 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import {
-  CheckCircle2,
-  ClipboardPaste,
-  Code2,
-  ImagePlus,
-  Link2,
-  Lock,
-  RotateCcw,
-  Sparkles,
-  Upload,
-} from 'lucide-react';
+import { Link2, RotateCcw, Upload } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import { SAMPLE_IMAGES, type SampleImage } from '../lib/samples';
 
@@ -82,209 +72,136 @@ export function HeroDropzone({
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-16">
-      <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Left Hero Column */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-700">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t.heroBadge}</span>
+    <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-12 pb-16 sm:px-6 sm:pt-20">
+      {/* Clean Centered Heading */}
+      <div className="text-center">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-neutral-950 sm:text-5xl">
+          {t.heroTitle}
+        </h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-neutral-500 sm:text-base">
+          {t.heroSubtitle}
+        </p>
+      </div>
+
+      {/* Dropzone */}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`mt-10 rounded-2xl border border-dashed p-8 text-center transition-colors sm:p-12 ${
+          isDragging
+            ? 'border-neutral-950 bg-neutral-100/80'
+            : 'border-neutral-300 bg-neutral-50/70 hover:border-neutral-400'
+        }`}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleFileChange}
+          className="hidden"
+        />
+
+        <div className="flex flex-col items-center">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700">
+            <Upload className="h-5 w-5" />
           </div>
 
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-            {t.heroTitleStart}
-            <span className="bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">
-              {t.heroTitleAccent}
-            </span>
-          </h1>
+          <p className="text-base font-medium text-neutral-900">{t.dropzoneTitle}</p>
+          <p className="mt-1 text-xs text-neutral-500">{t.dropzoneSubtitle}</p>
 
-          <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            {t.heroSubtitle}
-          </p>
-
-          <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-            {[
-              t.benefitUnlimited,
-              t.benefitPrivate,
-              t.benefitNoWatermark,
-              t.benefitOpenSource,
-            ].map((benefit) => (
-              <div key={benefit} className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span>{benefit}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Dropzone Column */}
-        <div className="lg:col-span-6">
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`relative rounded-3xl border-2 border-dashed bg-white p-6 shadow-xl shadow-slate-200/60 transition-all sm:p-10 ${
-              isDragging
-                ? 'border-blue-500 bg-blue-50/40 scale-[1.01] shadow-blue-500/15'
-                : 'border-slate-200 hover:border-blue-300'
-            }`}
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 active:scale-[0.99] cursor-pointer"
           >
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleFileChange}
-              className="hidden"
-            />
+            <span>{t.uploadButton}</span>
+          </button>
 
-            <div className="flex flex-col items-center text-center">
-              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 ring-8 ring-blue-50/60">
-                <ImagePlus className="h-8 w-8" />
-              </div>
-
-              <h2 className="font-display text-xl font-bold text-slate-900 sm:text-2xl">
-                {t.dropzoneTitle}
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-500">{t.dropzoneSubtitle}</p>
-
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-blue-600 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-700 hover:shadow-blue-600/35 active:scale-[0.98] cursor-pointer"
-              >
-                <Upload className="h-5 w-5" />
-                <span>{t.uploadButton}</span>
-              </button>
-
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <ClipboardPaste className="h-3.5 w-3.5" />
-                  {t.pasteHint}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowUrlInput((v) => !v);
-                    setUrlError(null);
-                  }}
-                  className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                >
-                  <Link2 className="h-3.5 w-3.5" />
-                  {t.urlToggle}
-                </button>
-              </div>
-
-              {showUrlInput && (
-                <form onSubmit={handleUrlSubmit} className="mt-4 w-full max-w-md space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      required
-                      value={urlValue}
-                      onChange={(e) => setUrlValue(e.target.value)}
-                      placeholder={t.urlPlaceholder}
-                      className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={urlLoading}
-                      className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                    >
-                      {urlLoading ? '...' : t.urlLoadButton}
-                    </button>
-                  </div>
-                  {urlError && <p className="text-xs text-rose-600 text-left">{urlError}</p>}
-                </form>
-              )}
-            </div>
-
-            {/* Built-in samples */}
-            <div className="mt-8 border-t border-slate-100 pt-5">
-              <p className="mb-3 text-center text-xs font-medium text-slate-500">
-                {t.samplesHeading}
-              </p>
-              <div className="grid grid-cols-3 gap-3">
-                {SAMPLE_IMAGES.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    onClick={() => onSampleSelected(sample)}
-                    className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 text-left transition-all hover:border-blue-400 hover:shadow-md cursor-pointer"
-                  >
-                    <div className="aspect-[4/3] w-full overflow-hidden">
-                      <img
-                        src={sample.url}
-                        alt={t[sample.labelKey]}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="bg-white/95 px-2.5 py-1.5 text-center text-xs font-semibold text-slate-700 group-hover:text-blue-600">
-                      {t[sample.labelKey]}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Troubleshooting Cache Reset */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
-            <span>{t.cacheHelpPrompt}</span>
+          <div className="mt-4 flex items-center justify-center gap-3 text-xs text-neutral-400">
+            <span>{t.pasteHint}</span>
+            <span>·</span>
             <button
               type="button"
-              disabled={clearingCache}
-              onClick={async () => {
-                setClearingCache(true);
-                await onClearCache();
+              onClick={() => {
+                setShowUrlInput((v) => !v);
+                setUrlError(null);
               }}
-              className="inline-flex items-center gap-1 font-semibold text-slate-700 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-blue-600 hover:decoration-blue-400 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 font-medium text-neutral-600 transition-colors hover:text-neutral-950 cursor-pointer"
             >
-              <RotateCcw className={`h-3 w-3 ${clearingCache ? 'animate-spin' : ''}`} />
-              <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>
+              <Link2 className="h-3.5 w-3.5" />
+              <span>{t.urlToggle}</span>
             </button>
           </div>
+
+          {showUrlInput && (
+            <form onSubmit={handleUrlSubmit} className="mt-4 w-full max-w-md space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  required
+                  value={urlValue}
+                  onChange={(e) => setUrlValue(e.target.value)}
+                  placeholder={t.urlPlaceholder}
+                  className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={urlLoading}
+                  className="rounded-lg bg-neutral-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                >
+                  {urlLoading ? '...' : t.urlLoadButton}
+                </button>
+              </div>
+              {urlError && <p className="text-left text-xs text-rose-600">{urlError}</p>}
+            </form>
+          )}
         </div>
       </div>
 
-      {/* Trust & Open-Source Pillars */}
-      <section className="mt-16 grid gap-6 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <Lock className="h-5 w-5" />
-          </div>
-          <h3 className="font-display text-base font-bold text-slate-900">
-            {t.featurePrivacyTitle}
-          </h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-            {t.featurePrivacyDesc}
-          </p>
+      {/* Quiet Sample Thumbnails */}
+      <div className="mt-8">
+        <p className="mb-3 text-center text-xs text-neutral-400">{t.samplesHeading}</p>
+        <div className="grid grid-cols-3 gap-3">
+          {SAMPLE_IMAGES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => onSampleSelected(sample)}
+              className="group overflow-hidden rounded-xl border border-neutral-200 bg-white text-left transition-colors hover:border-neutral-400 cursor-pointer"
+            >
+              <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                <img
+                  src={sample.url}
+                  alt={t[sample.labelKey]}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="px-2.5 py-1.5 text-center text-xs font-medium text-neutral-600 group-hover:text-neutral-950">
+                {t[sample.labelKey]}
+              </div>
+            </button>
+          ))}
         </div>
+      </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <h3 className="font-display text-base font-bold text-slate-900">
-            {t.featureFreeTitle}
-          </h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-            {t.featureFreeDesc}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
-            <Code2 className="h-5 w-5" />
-          </div>
-          <h3 className="font-display text-base font-bold text-slate-900">
-            {t.featureGithubTitle}
-          </h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-            {t.featureGithubDesc}
-          </p>
-        </div>
-      </section>
+      {/* Troubleshooting Cache Reset */}
+      <div className="mt-6 flex items-center justify-center gap-2 text-xs text-neutral-400">
+        <span>{t.cacheHelpPrompt}</span>
+        <button
+          type="button"
+          disabled={clearingCache}
+          onClick={async () => {
+            setClearingCache(true);
+            await onClearCache();
+          }}
+          className="inline-flex items-center gap-1 font-medium text-neutral-600 underline decoration-neutral-300 underline-offset-2 transition-colors hover:text-neutral-950 disabled:opacity-50 cursor-pointer"
+        >
+          <RotateCcw className={`h-3 w-3 ${clearingCache ? 'animate-spin' : ''}`} />
+          <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>
+        </button>
+      </div>
     </main>
   );
 }
