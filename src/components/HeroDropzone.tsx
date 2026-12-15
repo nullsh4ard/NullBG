@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { Link2, RotateCcw, Upload } from 'lucide-react';
+import { ChevronDown, Link2, RotateCcw, Upload } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import { SAMPLE_IMAGES, type SampleImage } from '../lib/samples';
 
@@ -202,6 +202,45 @@ export function HeroDropzone({
           <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>
         </button>
       </div>
+
+      {/* Natural About & FAQ */}
+      <section aria-labelledby="about-heading" className="mt-16 border-t border-neutral-200/80 pt-10">
+        <h2
+          id="about-heading"
+          className="text-lg font-semibold tracking-tight text-neutral-950"
+        >
+          {t.aboutTitle}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-500">{t.aboutLead}</p>
+
+        <div className="mt-8 grid gap-6 sm:grid-cols-3">
+          {t.aboutPoints.map((pt) => (
+            <div key={pt.title}>
+              <h3 className="text-sm font-medium text-neutral-900">{pt.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-500">{pt.body}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            {t.faqTitle}
+          </h3>
+          <div className="mt-3 divide-y divide-neutral-200/80 border-t border-b border-neutral-200/80">
+            {t.faqItems.map((item) => (
+              <details key={item.q} className="group py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-neutral-900">
+                  <span>{item.q}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 pr-6 text-xs leading-relaxed text-neutral-500">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

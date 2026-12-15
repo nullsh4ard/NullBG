@@ -1,0 +1,16 @@
+{
+  "name": "NullBG — Background Remover",
+  "short_name": "NullBG",
+  "description": "Free open-source background remover that runs locally in your browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "./og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

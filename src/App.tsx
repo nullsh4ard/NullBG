@@ -85,6 +85,11 @@ export function App() {
     stripFreshParamFromUrl();
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+  }, [lang, t.pageTitle]);
+
   const activeJob = useMemo(
     () => jobs.find((j) => j.id === activeJobId) ?? jobs[0] ?? null,
     [jobs, activeJobId],

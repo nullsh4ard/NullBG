@@ -1,6 +1,17 @@
 import type { Language } from '../types/editor';
 
+export interface AboutPoint {
+  title: string;
+  body: string;
+}
+
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
 export interface Translations {
+  pageTitle: string;
   appName: string;
   modelLabel: string;
   modelFast: string;
@@ -21,6 +32,11 @@ export interface Translations {
   samplePortrait: string;
   sampleProduct: string;
   samplePet: string;
+  aboutTitle: string;
+  aboutLead: string;
+  aboutPoints: AboutPoint[];
+  faqTitle: string;
+  faqItems: FaqItem[];
   footerOpenSource: string;
   viewResult: string;
   viewSplit: string;
@@ -76,6 +92,7 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Language, Translations> = {
   sk: {
+    pageTitle: 'NullBG — Odstránenie pozadia z fotky zadarmo',
     appName: 'NullBG',
     modelLabel: 'Model',
     modelFast: 'Rýchly',
@@ -96,6 +113,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     samplePortrait: 'Portrét',
     sampleProduct: 'Produkt',
     samplePet: 'Psík',
+    aboutTitle: 'Čo je NullBG',
+    aboutLead:
+      'Jednoduchý nástroj na vyrezanie objektov a odstránenie pozadia z fotiek. Všetko sa spracuje lokálne na tvojom zariadení, takže za výrez v plnej kvalite netreba platiť ani sa registrovať.',
+    aboutPoints: [
+      {
+        title: 'Fotky zostávajú u teba',
+        body: 'Obrázky sa nikam nenahrávajú. Model beží cez WebGPU alebo WebAssembly priamo v karte prehliadača.',
+      },
+      {
+        title: 'Plné rozlíšenie a úpravy',
+        body: 'Výsledok si stiahneš ako priehľadný PNG, WebP alebo JPEG, pridáš farbu, rozmazanie, tieň či doladíš okraje štetcom.',
+      },
+      {
+        title: 'Otvorený kód zadarmo',
+        body: 'Projekt je open-source pod licenciou GNU AGPL-3.0 a beží bez servera priamo na GitHub Pages.',
+      },
+    ],
+    faqTitle: 'Časté otázky',
+    faqItems: [
+      {
+        q: 'Je to naozaj zadarmo a bez vodoznaku?',
+        a: 'Áno. Výpočty bežia na tvojom počítači alebo mobile, nie na platených serveroch, takže tu nie sú žiadne kredity ani obmedzené náhľady.',
+      },
+      {
+        q: 'Prečo prvé spracovanie trvá o pár sekúnd dlhšie?',
+        a: 'Pri prvom použití si prehliadač stiahne model (~40 MB) a uloží ho do lokálnej cache. Každý ďalší obrázok je už výrazne rýchlejší.',
+      },
+      {
+        q: 'Aké formáty podporuje?',
+        a: 'Nahrať môžeš PNG, JPG alebo WebP (aj viac fotiek naraz alebo cez Ctrl+V) a exportovať ako priehľadný PNG, WebP alebo JPEG.',
+      },
+    ],
     footerOpenSource: 'Zdrojový kód',
     viewResult: 'Výsledok',
     viewSplit: 'Porovnanie',
@@ -149,6 +198,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     madeBy: 'Vytvoril',
   },
   en: {
+    pageTitle: 'NullBG — Free Background Remover | Transparent PNG Online',
     appName: 'NullBG',
     modelLabel: 'Model',
     modelFast: 'Fast',
@@ -169,6 +219,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     samplePortrait: 'Portrait',
     sampleProduct: 'Product',
     samplePet: 'Pet',
+    aboutTitle: 'About NullBG',
+    aboutLead:
+      'A lightweight background remover built to work without accounts, upload queues, or paid credits. Everything runs straight inside your browser.',
+    aboutPoints: [
+      {
+        title: 'Private by default',
+        body: 'Your photos stay on your device. Background segmentation runs locally via WebGPU or WebAssembly.',
+      },
+      {
+        title: 'Full-resolution exports',
+        body: 'Download transparent PNG, WebP, or JPEG files, swap backgrounds, add a drop shadow, or refine edges with a brush.',
+      },
+      {
+        title: 'Open source & free',
+        body: 'Published under GNU AGPL-3.0 with zero servers or tracking, hosted directly on GitHub Pages.',
+      },
+    ],
+    faqTitle: 'Common questions',
+    faqItems: [
+      {
+        q: 'Is NullBG really free and without watermarks?',
+        a: 'Yes. Because processing runs on your own device instead of cloud GPUs, full-resolution downloads have no credits, limits, or watermarks.',
+      },
+      {
+        q: 'Why does the first image take a few seconds longer?',
+        a: 'On your first visit, the browser downloads the segmentation model (~40 MB) once and caches it locally. Subsequent images run much faster.',
+      },
+      {
+        q: 'Which formats are supported?',
+        a: 'You can upload PNG, JPG, or WebP (single images, batches, or pasted via Ctrl+V) and export as transparent PNG, WebP, or JPEG.',
+      },
+    ],
     footerOpenSource: 'Source',
     viewResult: 'Result',
     viewSplit: 'Compare',

@@ -3,12 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NullBG — Background Remover</title>
+    <title>NullBG — Free Background Remover | Transparent PNG Online</title>
     <meta
       name="description"
-      content="Remove image backgrounds directly in your browser. Free, full resolution, no sign-up."
+      content="Remove image backgrounds online for free in full resolution. NullBG runs directly in your browser with zero uploads, no watermarks, and no sign-up."
+    />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="author" content="NullSh4rd" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="canonical" href="https://nullsh4ard.github.io/NullBG/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nullsh4ard.github.io/NullBG/" />
+    <meta property="og:site_name" content="NullBG" />
+    <meta property="og:title" content="NullBG — Free Background Remover" />
+    <meta
+      property="og:description"
+      content="Remove image backgrounds directly in your browser. Free, full resolution, no watermarks, no sign-up."
+    />
+    <meta property="og:image" content="https://nullsh4ard.github.io/NullBG/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NullBG — Free online background remover preview" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NullBG — Free Background Remover" />
+    <meta
+      name="twitter:description"
+      content="Remove image backgrounds directly in your browser. Free, full resolution, no sign-up."
+    />
+    <meta name="twitter:image" content="https://nullsh4ard.github.io/NullBG/og-image.png" />
+
     <link
       rel="icon"
       type="image/svg+xml"
@@ -20,9 +51,84 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "NullBG",
+            "url": "https://nullsh4ard.github.io/NullBG/",
+            "description": "Free, open-source background remover that runs locally in your browser without uploading photos to any server.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Requires JavaScript and WebAssembly or WebGPU",
+            "inLanguage": ["en", "sk"],
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "NullSh4rd",
+              "url": "https://github.com/nullsh4ard"
+            },
+            "featureList": [
+              "Client-side background removal in browser",
+              "Full resolution PNG, WebP, and JPEG export",
+              "Solid color, gradient, blur, and custom background replacement",
+              "Manual erase and restore refine brush",
+              "Batch processing with ZIP export"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is NullBG really free and without watermarks?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Everything runs locally on your device instead of paid cloud servers, so full-resolution exports are free with no credits, limits, or watermarks."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why does the first image take a few seconds longer?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "On your first visit, the browser downloads the segmentation model (~40 MB) once and caches it locally. Subsequent images process much faster."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which formats are supported for upload and download?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can upload PNG, JPG, and WebP photos (including multiple files at once or pasting via Ctrl+V) and export as transparent PNG, WebP, or JPEG."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-white text-neutral-950 antialiased selection:bg-neutral-900 selection:text-white">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:640px;margin:64px auto;padding:0 16px;font-family:sans-serif;line-height:1.6;">
+        <h1>NullBG — Free Background Remover</h1>
+        <p>
+          Remove image backgrounds directly in your browser. Free, full resolution, no uploads, and
+          no sign-up. Enable JavaScript to run the editor locally on your device.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
