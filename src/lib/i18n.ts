@@ -48,6 +48,11 @@ export interface Translations {
   brushSmart: string;
   brushManual: string;
   brushStrength: string;
+  brushAi: string;
+  aiSelectLoadingModel: string;
+  aiSelectEncoding: string;
+  aiSelectDecoding: string;
+  aiSelectError: string;
   undo: string;
   redo: string;
   resetMask: string;
@@ -159,6 +164,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     brushSmart: 'Smart',
     brushManual: 'Ručne',
     brushStrength: 'Rozsah',
+    brushAi: 'AI objekt',
+    aiSelectLoadingModel: 'Načítavam AI výber (~14 MB)...',
+    aiSelectEncoding: 'Analyzujem objekty na fotke...',
+    aiSelectDecoding: 'Vyberám objekt...',
+    aiSelectError: 'AI výber objektu zlyhal — skús režim Smart.',
     undo: 'Späť',
     redo: 'Znova',
     resetMask: 'Reset masky',
@@ -268,6 +278,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     brushSmart: 'Smart',
     brushManual: 'Manual',
     brushStrength: 'Reach',
+    brushAi: 'AI object',
+    aiSelectLoadingModel: 'Loading AI selector (~14 MB)...',
+    aiSelectEncoding: 'Analyzing objects in photo...',
+    aiSelectDecoding: 'Selecting object...',
+    aiSelectError: 'AI object selection failed — try Smart mode.',
     undo: 'Undo',
     redo: 'Redo',
     resetMask: 'Reset',

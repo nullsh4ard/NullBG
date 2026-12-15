@@ -8,7 +8,7 @@ export type ViewMode = 'result' | 'split' | 'original';
 
 export type BrushMode = 'none' | 'erase' | 'restore';
 
-export type BrushEngine = 'smart' | 'manual';
+export type BrushEngine = 'ai' | 'smart' | 'manual';
 
 export type ExportFormat = 'image/png' | 'image/webp' | 'image/jpeg';
 

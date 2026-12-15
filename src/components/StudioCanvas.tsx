@@ -20,6 +20,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import {
+  applyAiObjectSelection,
+  type AiSelectStage,
+} from '../lib/aiObjectSelect';
 import { isMobileDevice, loadImageElement, releaseCanvas } from '../lib/bgRemoval';
 import { renderComposite } from '../lib/compositor';
 import type { Translations } from '../lib/i18n';
@@ -68,8 +72,10 @@ export function StudioCanvas({
   const [splitPos, setSplitPos] = useState<number>(50);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
-  const [brushEngine, setBrushEngine] = useState<BrushEngine>('smart');
+  const [brushEngine, setBrushEngine] = useState<BrushEngine>('ai');
   const [smartStrength, setSmartStrength] = useState<number>(65);
+  const [aiStage, setAiStage] = useState<AiSelectStage | 'idle'>('idle');
+  const [aiError, setAiError] = useState<string | null>(null);
 
   // Brush tracking refs
   const isDrawingRef = useRef(false);
@@ -297,12 +303,19 @@ export function StudioCanvas({
   };
 
   const handleCanvasPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (brushMode === 'none' || job.status !== 'done' || !job.maskCanvas || viewMode === 'original') {
+    if (
+      brushMode === 'none' ||
+      job.status !== 'done' ||
+      !job.maskCanvas ||
+      viewMode === 'original' ||
+      aiStage !== 'idle'
+    ) {
       return;
     }
     const info = getCanvasPoint(e);
     if (!info) return;
 
+    setAiError(null);
     const maskCtx = job.maskCanvas.getContext('2d');
     if (maskCtx) {
       preStrokeSnapshotRef.current = maskCtx.getImageData(
@@ -317,7 +330,7 @@ export function StudioCanvas({
     isDrawingRef.current = true;
     lastPointRef.current = info.canvasPt;
 
-    if (brushEngine === 'smart') {
+    if (brushEngine === 'ai' || brushEngine === 'smart') {
       smartPointsRef.current = [info.canvasPt];
       drawSmartOverlay(smartPointsRef.current);
     } else {
@@ -336,11 +349,11 @@ export function StudioCanvas({
     setCursorPos({
       x: info.localPt.x,
       y: info.localPt.y,
-      displaySize: info.displaySize,
+      displaySize: brushEngine === 'ai' ? 20 : info.displaySize,
     });
 
     if (isDrawingRef.current && lastPointRef.current) {
-      if (brushEngine === 'smart') {
+      if (brushEngine === 'ai' || brushEngine === 'smart') {
         const prev = lastPointRef.current;
         if (Math.hypot(info.canvasPt.x - prev.x, info.canvasPt.y - prev.y) >= 2) {
           smartPointsRef.current.push(info.canvasPt);
@@ -354,10 +367,41 @@ export function StudioCanvas({
     }
   };
 
-  const finishStroke = () => {
+  const finishStroke = async () => {
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
     lastPointRef.current = null;
+
+    const snapshot = preStrokeSnapshotRef.current;
+    preStrokeSnapshotRef.current = null;
+
+    if (brushEngine === 'ai') {
+      const points = smartPointsRef.current;
+      smartPointsRef.current = [];
+      clearSmartOverlay();
+
+      if (points.length > 0 && originalImg && job.maskCanvas && brushMode !== 'none') {
+        setAiStage('loading_model');
+        try {
+          await applyAiObjectSelection({
+            imageUrl: job.originalUrl,
+            originalImage: originalImg,
+            maskCanvas: job.maskCanvas,
+            strokePoints: points,
+            mode: brushMode,
+            onStatus: (stage) => setAiStage(stage),
+          });
+          redrawComposite();
+          if (snapshot) onMaskStrokeCommit(snapshot);
+        } catch (err) {
+          console.error('AI object selection failed:', err);
+          setAiError(t.aiSelectError);
+        } finally {
+          setAiStage('idle');
+        }
+      }
+      return;
+    }
 
     if (brushEngine === 'smart') {
       const points = smartPointsRef.current;
@@ -377,9 +421,8 @@ export function StudioCanvas({
       }
     }
 
-    if (preStrokeSnapshotRef.current) {
-      onMaskStrokeCommit(preStrokeSnapshotRef.current);
-      preStrokeSnapshotRef.current = null;
+    if (snapshot) {
+      onMaskStrokeCommit(snapshot);
     }
   };
 
@@ -504,15 +547,26 @@ export function StudioCanvas({
                 <div className="flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
                   <button
                     type="button"
-                    onClick={() => setBrushEngine('smart')}
+                    onClick={() => setBrushEngine('ai')}
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors cursor-pointer ${
-                      brushEngine === 'smart'
+                      brushEngine === 'ai'
                         ? 'bg-neutral-950 text-white'
                         : 'text-neutral-600 hover:text-neutral-950'
                     }`}
                   >
                     <Wand2 className="h-3 w-3" />
-                    <span>{t.brushSmart}</span>
+                    <span>{t.brushAi}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBrushEngine('smart')}
+                    className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                      brushEngine === 'smart'
+                        ? 'bg-neutral-950 text-white'
+                        : 'text-neutral-600 hover:text-neutral-950'
+                    }`}
+                  >
+                    {t.brushSmart}
                   </button>
                   <button
                     type="button"
@@ -527,18 +581,20 @@ export function StudioCanvas({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
-                  <span className="text-neutral-500 font-medium">{t.brushSize}</span>
-                  <input
-                    type="range"
-                    min={8}
-                    max={140}
-                    value={brushSize}
-                    onChange={(e) => onBrushSizeChange(Number(e.target.value))}
-                    className="w-16 sm:w-20 accent-neutral-950 cursor-pointer"
-                  />
-                  <span className="w-6 text-right font-mono text-neutral-700">{brushSize}</span>
-                </div>
+                {brushEngine !== 'ai' && (
+                  <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
+                    <span className="text-neutral-500 font-medium">{t.brushSize}</span>
+                    <input
+                      type="range"
+                      min={8}
+                      max={140}
+                      value={brushSize}
+                      onChange={(e) => onBrushSizeChange(Number(e.target.value))}
+                      className="w-16 sm:w-20 accent-neutral-950 cursor-pointer"
+                    />
+                    <span className="w-6 text-right font-mono text-neutral-700">{brushSize}</span>
+                  </div>
+                )}
 
                 {brushEngine === 'smart' && (
                   <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
@@ -618,6 +674,33 @@ export function StudioCanvas({
 
       {/* Main Viewport */}
       <div className="relative flex flex-1 items-center justify-center overflow-auto bg-neutral-100/70 p-4 sm:p-6 min-h-[380px] lg:min-h-[540px]">
+        {aiStage !== 'idle' && (
+          <div className="pointer-events-none absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-neutral-950/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-md backdrop-blur-xs">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>
+              {aiStage === 'loading_model'
+                ? t.aiSelectLoadingModel
+                : aiStage === 'encoding'
+                  ? t.aiSelectEncoding
+                  : t.aiSelectDecoding}
+            </span>
+          </div>
+        )}
+
+        {aiError && aiStage === 'idle' && (
+          <div className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-medium text-rose-700 shadow-sm">
+            <span>{aiError}</span>
+            <button
+              type="button"
+              onClick={() => setAiError(null)}
+              className="text-rose-400 hover:text-rose-700 cursor-pointer"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         <div
           ref={stageRef}
           className="relative inline-flex items-center justify-center overflow-hidden rounded-xl ring-1 ring-neutral-200 bg-checkerboard select-none"

@@ -6,6 +6,7 @@ import { HeroDropzone } from './components/HeroDropzone';
 import { InspectorPanel } from './components/InspectorPanel';
 import { Navbar } from './components/Navbar';
 import { StudioCanvas } from './components/StudioCanvas';
+import { clearAiObjectEmbeddingCache } from './lib/aiObjectSelect';
 import {
   extractAlphaMask,
   isMobileDevice,
@@ -452,6 +453,7 @@ export function App() {
       releaseCanvas(j.maskCanvas);
     }
     releaseScratchCanvas();
+    clearAiObjectEmbeddingCache();
     setJobs([]);
     setActiveJobId(null);
     setBrushMode('none');
