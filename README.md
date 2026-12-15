@@ -1,8 +1,8 @@
 # NullBG — Free Open-Source AI Background Remover
 
-**NullBG** is a free, privacy-first, open-source alternative to remove.bg that runs **100% inside your web browser**. No servers, no API keys, no watermarks, no credit limits — and ready to deploy on **GitHub Pages** for free.
+**NullBG** is a free, privacy-first, open-source AI background remover that runs **100% inside your web browser**. No servers, no API keys, no watermarks, no credit limits — and ready to deploy on **GitHub Pages** for free.
 
-> **Slovensky:** NullBG je bezplatná open-source alternatíva k remove.bg. Odstraňovanie pozadia pomocou umelej inteligencie beží priamo v tvojom prehliadači (WebGPU / WebAssembly) — žiadne fotky sa nikam neodosielajú a stiahneš si plné HD rozlíšenie zadarmo.
+> **Slovensky:** NullBG je bezplatný open-source AI nástroj na odstránenie pozadia z fotiek. Odstraňovanie pozadia pomocou umelej inteligencie beží priamo v tvojom prehliadači (WebGPU / WebAssembly) — žiadne fotky sa nikam neodosielajú a stiahneš si plné HD rozlíšenie zadarmo.
 
 ---
 
@@ -67,6 +67,9 @@ All neural network inference runs locally in the user's browser. On the first ru
 
 ---
 
-## License
+## Copyright & Attribution
 
-Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](./LICENSE) for details.
+**Copyright © 2026 NullSh4rd** ([https://github.com/nullsh4ard](https://github.com/nullsh4ard))  
+Official Repository: [https://github.com/nullsh4ard/NullBG](https://github.com/nullsh4ard/NullBG)
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for full terms. Under AGPL-3.0, anyone who copies, modifies, or hosts NullBG on the web must preserve all copyright and attribution notices (`Copyright © 2026 NullSh4rd`), clearly mark modified versions, and publish their complete source code under AGPL-3.0.

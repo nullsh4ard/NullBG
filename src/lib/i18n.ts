@@ -86,6 +86,7 @@ export interface Translations {
   cacheHelpPrompt: string;
   cacheClearButton: string;
   cacheClearing: string;
+  madeBy: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -102,7 +103,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroTitleStart: 'Odstráň pozadie z fotky ',
     heroTitleAccent: 'zadarmo a v plnom HD',
     heroSubtitle:
-      'Kompletná open-source alternatíva k remove.bg. AI beží priamo vo tvojom prehliadači cez WebGPU a WebAssembly — fotky sa nikam neodosielajú.',
+      'Bezplatný open-source nástroj na odstránenie pozadia z obrázkov. AI beží priamo v tvojom prehliadači cez WebGPU a WebAssembly — fotky sa nikam neodosielajú.',
     benefitUnlimited: 'Neobmedzené HD exporty',
     benefitPrivate: 'Nulový upload na server',
     benefitNoWatermark: 'Bez vodoznaku a registrácie',
@@ -127,7 +128,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Žiadne kredity, žiadne zmenšené náhľady. Stiahni si originálne rozlíšenie v PNG, WebP alebo JPEG zadarmo.',
     featureGithubTitle: 'Otvorený kód & GitHub Pages',
     featureGithubDesc:
-      'Forkni repozitár a spusti si vlastný remove.bg zadarmo cez GitHub Actions za menej ako minútu.',
+      'Otvorený zdrojový kód pod licenciou GNU AGPL-3.0 s jednoduchým nasadením na GitHub Pages.',
     footerOpenSource: 'NullBG je otvorený projekt pre každého.',
     footerLicense: 'Licencia GNU AGPL-3.0 • Powered by @imgly/background-removal',
     viewResult: 'Výsledok',
@@ -179,6 +180,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     cacheHelpPrompt: 'Máš problém so spracovaním?',
     cacheClearButton: 'Skús vymazať cache',
     cacheClearing: 'Mažem cache...',
+    madeBy: 'Vytvoril',
   },
   en: {
     appName: 'NullBG',
@@ -193,7 +195,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroTitleStart: 'Remove image backgrounds ',
     heroTitleAccent: 'free in full HD',
     heroSubtitle:
-      'A complete open-source alternative to remove.bg. AI inference runs directly in your browser via WebGPU and WebAssembly — your photos never leave your device.',
+      'A free, open-source AI background remover. Inference runs directly in your browser via WebGPU and WebAssembly — your photos never leave your device.',
     benefitUnlimited: 'Unlimited HD exports',
     benefitPrivate: 'Zero server uploads',
     benefitNoWatermark: 'No watermarks or sign-ups',
@@ -218,7 +220,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'No credits, no paywalls, no compressed previews. Export full-resolution PNG, WebP, or JPEG for free.',
     featureGithubTitle: 'Open Source & GitHub Pages',
     featureGithubDesc:
-      'Fork the repository and deploy your own free remove.bg clone on GitHub Pages in under a minute.',
+      'Open-source under GNU AGPL-3.0 with automatic static deployment on GitHub Pages.',
     footerOpenSource: 'NullBG is free and open-source software for everyone.',
     footerLicense: 'Licensed under GNU AGPL-3.0 • Powered by @imgly/background-removal',
     viewResult: 'Result',
@@ -270,6 +272,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     cacheHelpPrompt: 'Having a problem?',
     cacheClearButton: 'Try clearing cache',
     cacheClearing: 'Clearing cache...',
+    madeBy: 'Made by',
   },
 };
 

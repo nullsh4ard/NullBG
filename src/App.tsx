@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { BatchStrip } from './components/BatchStrip';
+import { Footer } from './components/Footer';
 import { HeroDropzone } from './components/HeroDropzone';
 import { InspectorPanel } from './components/InspectorPanel';
 import { Navbar } from './components/Navbar';
@@ -154,13 +155,18 @@ export function App() {
 
   const handleUrlLoad = useCallback(
     async (url: string) => {
-      const res = await fetch(url);
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error('Only HTTP/HTTPS image URLs are supported');
+      }
+      const res = await fetch(parsed.toString());
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       if (!blob.type.startsWith('image/')) {
         throw new Error('URL did not return an image');
       }
-      const parsedName = url.split('/').pop()?.split('?')[0] || 'remote-image.png';
+      const parsedName =
+        parsed.pathname.split('/').pop()?.trim() || 'remote-image.png';
       await enqueueImageBlob(blob, parsedName);
     },
     [enqueueImageBlob],
@@ -592,6 +598,8 @@ export function App() {
           />
         </div>
       )}
+
+      <Footer t={t} />
     </div>
   );
 }

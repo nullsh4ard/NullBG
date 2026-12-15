@@ -3,6 +3,15 @@
   "private": false,
   "version": "1.0.0",
   "description": "Free, open-source, 100% client-side AI background remover built with React, Vite, and @imgly/background-removal.",
+  "author": {
+    "name": "NullSh4rd",
+    "url": "https://github.com/nullsh4ard"
+  },
+  "homepage": "https://nullsh4ard.github.io/NullBG/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nullsh4ard/NullBG.git"
+  },
   "license": "AGPL-3.0",
   "type": "module",
   "scripts": {

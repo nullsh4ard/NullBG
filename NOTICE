@@ -1,0 +1,28 @@
+NullBG
+Copyright (c) 2026 NullSh4rd (https://github.com/nullsh4ard)
+Official Repository: https://github.com/nullsh4ard/NullBG
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+ATTRIBUTION & ANTI-MISREPRESENTATION NOTICE (GNU AGPL-3.0, Section 7):
+Any redistribution, fork, derivative work, or public network deployment
+of NullBG MUST:
+  1. Preserve all copyright notices ("Copyright (c) 2026 NullSh4rd") and
+     this NOTICE file intact.
+  2. Retain clear attribution to the original author (NullSh4rd) and link
+     to the official repository (https://github.com/nullsh4ard/NullBG).
+  3. Disclose the complete corresponding source code under GNU AGPL-3.0
+     to any user interacting with the application over a computer network
+     (AGPL-3.0 Section 13), and clearly mark any modified versions as
+     changed so they are not misrepresented as the original unmodified work.
+
+Third-Party Components:
+  - @imgly/background-removal (https://github.com/imgly/background-removal-js)
+    Licensed under GNU AGPL-3.0
+  - onnxruntime-web (https://github.com/microsoft/onnxruntime)
+    Licensed under MIT License
+  - jszip, lucide-react, React, Tailwind CSS, Vite
+    Licensed under MIT / ISC Licenses

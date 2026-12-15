@@ -285,11 +285,6 @@ export function HeroDropzone({
           </p>
         </div>
       </section>
-
-      <footer className="mt-14 border-t border-slate-200/80 pt-6 text-center text-xs text-slate-500">
-        <p className="font-medium text-slate-600">{t.footerOpenSource}</p>
-        <p className="mt-1">{t.footerLicense}</p>
-      </footer>
     </main>
   );
 }
