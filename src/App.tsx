@@ -19,6 +19,7 @@ import {
   releaseScratchCanvas,
   stripFileExtension,
 } from './lib/compositor';
+import { clearAppCacheAndReload, stripFreshParamFromUrl } from './lib/cacheReset';
 import { detectDefaultLanguage, TRANSLATIONS } from './lib/i18n';
 import type { SampleImage } from './lib/samples';
 import type {
@@ -78,6 +79,10 @@ export function App() {
   jobsRef.current = jobs;
 
   const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    stripFreshParamFromUrl();
+  }, []);
 
   const activeJob = useMemo(
     () => jobs.find((j) => j.id === activeJobId) ?? jobs[0] ?? null,
@@ -442,6 +447,11 @@ export function App() {
     setViewMode('result');
   }, []);
 
+  const handleClearCache = useCallback(async () => {
+    handleGoHome();
+    await clearAppCacheAndReload();
+  }, [handleGoHome]);
+
   const buildJobBlob = useCallback(async (job: ImageJob, forcePng = false) => {
     if (!job.maskCanvas) throw new Error('Mask not ready');
     const originalImg = await loadImageElement(job.originalUrl);
@@ -526,6 +536,7 @@ export function App() {
           onFilesSelected={handleFilesSelected}
           onSampleSelected={handleSampleSelected}
           onUrlLoad={handleUrlLoad}
+          onClearCache={handleClearCache}
         />
       ) : (
         <div
@@ -553,6 +564,7 @@ export function App() {
               onRedo={handleRedo}
               onResetMask={handleResetMask}
               onRetry={handleReprocessJob}
+              onClearCache={handleClearCache}
             />
 
             <InspectorPanel

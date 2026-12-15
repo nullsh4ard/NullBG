@@ -38,6 +38,7 @@ interface StudioCanvasProps {
   onRedo: () => void;
   onResetMask: () => void;
   onRetry: () => void;
+  onClearCache: () => Promise<void>;
 }
 
 export function StudioCanvas({
@@ -54,6 +55,7 @@ export function StudioCanvas({
   onRedo,
   onResetMask,
   onRetry,
+  onClearCache,
 }: StudioCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -62,6 +64,7 @@ export function StudioCanvas({
   const [zoom, setZoom] = useState<number>(1);
   const [splitPos, setSplitPos] = useState<number>(50);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const [clearingCache, setClearingCache] = useState(false);
 
   // Brush tracking refs
   const isDrawingRef = useRef(false);
@@ -605,13 +608,27 @@ export function StudioCanvas({
                 <AlertTriangle className="mx-auto h-8 w-8 text-rose-400" />
                 <p className="mt-2 text-sm font-bold">{t.errorTitle}</p>
                 <p className="mt-1 text-xs text-slate-300 break-words">{job.error}</p>
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
-                >
-                  {t.retryButton}
-                </button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                  >
+                    {t.retryButton}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={clearingCache}
+                    onClick={async () => {
+                      setClearingCache(true);
+                      await onClearCache();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <RotateCcw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+                    <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

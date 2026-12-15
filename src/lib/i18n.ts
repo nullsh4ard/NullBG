@@ -83,6 +83,9 @@ export interface Translations {
   batchBackHome: string;
   splitOriginalLabel: string;
   splitResultLabel: string;
+  cacheHelpPrompt: string;
+  cacheClearButton: string;
+  cacheClearing: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -173,6 +176,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     batchBackHome: 'Nový projekt',
     splitOriginalLabel: 'Originál',
     splitResultLabel: 'Bez pozadia',
+    cacheHelpPrompt: 'Máš problém so spracovaním?',
+    cacheClearButton: 'Skús vymazať cache',
+    cacheClearing: 'Mažem cache...',
   },
   en: {
     appName: 'OpenBG',
@@ -261,6 +267,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     batchBackHome: 'New session',
     splitOriginalLabel: 'Original',
     splitResultLabel: 'Cutout',
+    cacheHelpPrompt: 'Having a problem?',
+    cacheClearButton: 'Try clearing cache',
+    cacheClearing: 'Clearing cache...',
   },
 };
 

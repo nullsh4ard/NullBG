@@ -6,6 +6,7 @@ import {
   ImagePlus,
   Link2,
   Lock,
+  RotateCcw,
   Sparkles,
   Upload,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ interface HeroDropzoneProps {
   onFilesSelected: (files: FileList | File[]) => void;
   onSampleSelected: (sample: SampleImage) => void;
   onUrlLoad: (url: string) => Promise<void>;
+  onClearCache: () => Promise<void>;
 }
 
 export function HeroDropzone({
@@ -24,6 +26,7 @@ export function HeroDropzone({
   onFilesSelected,
   onSampleSelected,
   onUrlLoad,
+  onClearCache,
 }: HeroDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -31,6 +34,7 @@ export function HeroDropzone({
   const [urlValue, setUrlValue] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [clearingCache, setClearingCache] = useState(false);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -222,6 +226,23 @@ export function HeroDropzone({
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Troubleshooting Cache Reset */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+            <span>{t.cacheHelpPrompt}</span>
+            <button
+              type="button"
+              disabled={clearingCache}
+              onClick={async () => {
+                setClearingCache(true);
+                await onClearCache();
+              }}
+              className="inline-flex items-center gap-1 font-semibold text-slate-700 underline decoration-slate-300 underline-offset-2 transition-colors hover:text-blue-600 hover:decoration-blue-400 disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw className={`h-3 w-3 ${clearingCache ? 'animate-spin' : ''}`} />
+              <span>{clearingCache ? t.cacheClearing : t.cacheClearButton}</span>
+            </button>
           </div>
         </div>
       </div>
