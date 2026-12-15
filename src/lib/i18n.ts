@@ -53,6 +53,7 @@ export interface Translations {
   aiSelectEncoding: string;
   aiSelectDecoding: string;
   aiSelectError: string;
+  aiSelectMobileNotice: string;
   undo: string;
   redo: string;
   resetMask: string;
@@ -169,6 +170,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     aiSelectEncoding: 'Analyzujem objekty na fotke...',
     aiSelectDecoding: 'Vyberám objekt...',
     aiSelectError: 'AI výber objektu zlyhal — skús režim Smart.',
+    aiSelectMobileNotice:
+      'AI objekt vyžaduje viac RAM a je dostupný na PC. Na mobile použi Smart štetec.',
     undo: 'Späť',
     redo: 'Znova',
     resetMask: 'Reset masky',
@@ -283,6 +286,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     aiSelectEncoding: 'Analyzing objects in photo...',
     aiSelectDecoding: 'Selecting object...',
     aiSelectError: 'AI object selection failed — try Smart mode.',
+    aiSelectMobileNotice:
+      'AI object needs more RAM and is available on desktop. Use Smart brush on mobile.',
     undo: 'Undo',
     redo: 'Redo',
     resetMask: 'Reset',

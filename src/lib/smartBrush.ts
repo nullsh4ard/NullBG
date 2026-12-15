@@ -55,7 +55,7 @@ function buildSeedPrototypes(
 
   if (samples.length === 0) return [];
 
-  const k = Math.min(6, samples.length);
+  const k = Math.min(8, samples.length);
   // Deterministic farthest-point initialization
   const centers: RgbPrototype[] = [{ ...samples[0] }];
   const minDist = new Float32Array(samples.length).fill(Infinity);

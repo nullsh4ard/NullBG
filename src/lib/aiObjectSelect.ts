@@ -22,14 +22,27 @@ interface CachedEmbedding {
   scaledH: number;
 }
 
-let encoderSession: ort.InferenceSession | null = null;
 let decoderSession: ort.InferenceSession | null = null;
-let sessionPromise: Promise<{
-  encoder: ort.InferenceSession;
-  decoder: ort.InferenceSession;
-}> | null = null;
-
+let decoderPromise: Promise<ort.InferenceSession> | null = null;
 let cachedEmbedding: CachedEmbedding | null = null;
+
+function configureOrtWasm(): void {
+  if (!ort.env.wasm.wasmPaths) {
+    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+  }
+  ort.env.wasm.proxy = false;
+  if (typeof crossOriginIsolated !== 'undefined' && !crossOriginIsolated) {
+    ort.env.wasm.numThreads = 1;
+  }
+}
+
+const LOW_MEM_SESSION_OPTIONS: ort.InferenceSession.SessionOptions = {
+  executionProviders: ['wasm'],
+  graphOptimizationLevel: 'basic',
+  enableCpuMemArena: false,
+  enableMemPattern: false,
+  executionMode: 'sequential',
+};
 
 async function fetchCachedModel(url: string): Promise<ArrayBuffer> {
   if (typeof window !== 'undefined' && 'caches' in window) {
@@ -59,51 +72,22 @@ async function fetchCachedModel(url: string): Promise<ArrayBuffer> {
   return await res.arrayBuffer();
 }
 
-async function ensureSessions(
-  onStatus?: (stage: AiSelectStage) => void,
-): Promise<{ encoder: ort.InferenceSession; decoder: ort.InferenceSession }> {
-  if (encoderSession && decoderSession) {
-    return { encoder: encoderSession, decoder: decoderSession };
-  }
-  if (sessionPromise) {
-    onStatus?.('loading_model');
-    return await sessionPromise;
-  }
+async function ensureDecoderSession(): Promise<ort.InferenceSession> {
+  if (decoderSession) return decoderSession;
+  if (decoderPromise) return await decoderPromise;
 
-  onStatus?.('loading_model');
-  sessionPromise = (async () => {
-    if (!ort.env.wasm.wasmPaths) {
-      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-    }
-    ort.env.wasm.proxy = false;
-    if (typeof crossOriginIsolated !== 'undefined' && !crossOriginIsolated) {
-      ort.env.wasm.numThreads = 1;
-    }
-
-    const [encoderBuf, decoderBuf] = await Promise.all([
-      fetchCachedModel(VISION_ENCODER_URL),
-      fetchCachedModel(MASK_DECODER_URL),
-    ]);
-
-    const sessionOptions: ort.InferenceSession.SessionOptions = {
-      executionProviders: ['wasm'],
-      graphOptimizationLevel: 'all',
-    };
-
-    const [enc, dec] = await Promise.all([
-      ort.InferenceSession.create(encoderBuf, sessionOptions),
-      ort.InferenceSession.create(decoderBuf, sessionOptions),
-    ]);
-
-    encoderSession = enc;
+  decoderPromise = (async () => {
+    configureOrtWasm();
+    const decoderBuf = await fetchCachedModel(MASK_DECODER_URL);
+    const dec = await ort.InferenceSession.create(decoderBuf, LOW_MEM_SESSION_OPTIONS);
     decoderSession = dec;
-    return { encoder: enc, decoder: dec };
+    return dec;
   })();
 
   try {
-    return await sessionPromise;
+    return await decoderPromise;
   } catch (err) {
-    sessionPromise = null;
+    decoderPromise = null;
     throw err;
   }
 }
@@ -173,18 +157,24 @@ function preprocessForSam(originalImage: HTMLImageElement): {
 async function getOrComputeEmbedding(
   imageUrl: string,
   originalImage: HTMLImageElement,
-  encoder: ort.InferenceSession,
   onStatus?: (stage: AiSelectStage) => void,
 ): Promise<CachedEmbedding> {
   if (cachedEmbedding && cachedEmbedding.imageUrl === imageUrl) {
     return cachedEmbedding;
   }
 
-  onStatus?.('encoding');
+  onStatus?.('loading_model');
   clearAiObjectEmbeddingCache();
+  configureOrtWasm();
 
+  const encoderBuf = await fetchCachedModel(VISION_ENCODER_URL);
+
+  onStatus?.('encoding');
+  let encoder: ort.InferenceSession | null = null;
   const { pixelValues, scaledW, scaledH } = preprocessForSam(originalImage);
+
   try {
+    encoder = await ort.InferenceSession.create(encoderBuf, LOW_MEM_SESSION_OPTIONS);
     const out = await encoder.run({ pixel_values: pixelValues });
     cachedEmbedding = {
       imageUrl,
@@ -196,6 +186,9 @@ async function getOrComputeEmbedding(
     return cachedEmbedding;
   } finally {
     pixelValues.dispose();
+    if (encoder) {
+      await encoder.release().catch(() => {});
+    }
   }
 }
 
@@ -238,8 +231,9 @@ export async function applyAiObjectSelection({
   const maskCtx = maskCanvas.getContext('2d');
   if (!maskCtx) return;
 
-  const { encoder, decoder } = await ensureSessions(onStatus);
-  const emb = await getOrComputeEmbedding(imageUrl, originalImage, encoder, onStatus);
+  // Strictly sequential: run and release heavy encoder BEFORE creating/running decoder
+  const emb = await getOrComputeEmbedding(imageUrl, originalImage, onStatus);
+  const decoder = await ensureDecoderSession();
 
   onStatus?.('decoding');
   const sampled = samplePromptPoints(strokePoints, 5);

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -72,7 +73,10 @@ export function StudioCanvas({
   const [splitPos, setSplitPos] = useState<number>(50);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
-  const [brushEngine, setBrushEngine] = useState<BrushEngine>('ai');
+  const mobile = useMemo(() => isMobileDevice(), []);
+  const [brushEngine, setBrushEngine] = useState<BrushEngine>(() =>
+    isMobileDevice() ? 'smart' : 'ai',
+  );
   const [smartStrength, setSmartStrength] = useState<number>(65);
   const [aiStage, setAiStage] = useState<AiSelectStage | 'idle'>('idle');
   const [aiError, setAiError] = useState<string | null>(null);
@@ -375,7 +379,7 @@ export function StudioCanvas({
     const snapshot = preStrokeSnapshotRef.current;
     preStrokeSnapshotRef.current = null;
 
-    if (brushEngine === 'ai') {
+    if (brushEngine === 'ai' && !mobile) {
       const points = smartPointsRef.current;
       smartPointsRef.current = [];
       clearSmartOverlay();
@@ -403,7 +407,7 @@ export function StudioCanvas({
       return;
     }
 
-    if (brushEngine === 'smart') {
+    if (brushEngine === 'smart' || (brushEngine === 'ai' && mobile)) {
       const points = smartPointsRef.current;
       smartPointsRef.current = [];
       clearSmartOverlay();
@@ -547,11 +551,21 @@ export function StudioCanvas({
                 <div className="flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
                   <button
                     type="button"
-                    onClick={() => setBrushEngine('ai')}
+                    onClick={() => {
+                      if (mobile) {
+                        setAiError(t.aiSelectMobileNotice);
+                        return;
+                      }
+                      setAiError(null);
+                      setBrushEngine('ai');
+                    }}
+                    title={mobile ? t.aiSelectMobileNotice : t.brushAi}
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors cursor-pointer ${
-                      brushEngine === 'ai'
-                        ? 'bg-neutral-950 text-white'
-                        : 'text-neutral-600 hover:text-neutral-950'
+                      mobile
+                        ? 'text-neutral-400'
+                        : brushEngine === 'ai'
+                          ? 'bg-neutral-950 text-white'
+                          : 'text-neutral-600 hover:text-neutral-950'
                     }`}
                   >
                     <Wand2 className="h-3 w-3" />
