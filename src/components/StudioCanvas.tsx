@@ -19,7 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { loadImageElement } from '../lib/bgRemoval';
+import { isMobileDevice, loadImageElement, releaseCanvas } from '../lib/bgRemoval';
 import { renderComposite } from '../lib/compositor';
 import type { Translations } from '../lib/i18n';
 import type { BrushMode, ImageJob, ViewMode } from '../types/editor';
@@ -67,6 +67,7 @@ export function StudioCanvas({
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const preStrokeSnapshotRef = useRef<ImageData | null>(null);
+  const rafRef = useRef<number | null>(null);
   const [cursorPos, setCursorPos] = useState<{
     x: number;
     y: number;
@@ -112,6 +113,12 @@ export function StudioCanvas({
     const canvas = canvasRef.current;
     if (!canvas || !originalImg || !job.maskCanvas || job.status !== 'done') return;
 
+    const srcW = originalImg.naturalWidth || job.maskCanvas.width;
+    const srcH = originalImg.naturalHeight || job.maskCanvas.height;
+    const maxPreviewDim = isMobileDevice() ? 960 : 1440;
+    const longest = Math.max(srcW, srcH);
+    const scale = longest > maxPreviewDim && longest > 0 ? maxPreviewDim / longest : 1;
+
     renderComposite({
       targetCanvas: canvas,
       originalImage: originalImg,
@@ -119,6 +126,8 @@ export function StudioCanvas({
       background: job.settings.background,
       bgImage: bgImg,
       shadow: job.settings.shadow,
+      outputWidth: Math.max(1, Math.round(srcW * scale)),
+      outputHeight: Math.max(1, Math.round(srcH * scale)),
     });
   }, [
     originalImg,
@@ -130,9 +139,27 @@ export function StudioCanvas({
     bgImg,
   ]);
 
+  const scheduleRedraw = useCallback(() => {
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      redrawComposite();
+    });
+  }, [redrawComposite]);
+
   useEffect(() => {
     redrawComposite();
   }, [redrawComposite]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      releaseCanvas(canvasRef.current);
+    };
+  }, []);
 
   const paintBrushSegment = useCallback(
     (from: { x: number; y: number }, to: { x: number; y: number }) => {
@@ -172,24 +199,25 @@ export function StudioCanvas({
       }
       ctx.restore();
 
-      // Immediate visual redraw
-      redrawComposite();
+      // Throttled visual redraw for smooth mobile brush performance
+      scheduleRedraw();
     },
-    [job.maskCanvas, brushMode, brushSize, redrawComposite],
+    [job.maskCanvas, brushMode, brushSize, scheduleRedraw],
   );
 
   const getCanvasPoint = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
-    if (!canvas) return null;
+    const maskCanvas = job.maskCanvas;
+    if (!canvas || !maskCanvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
 
-    const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const x = ((e.clientX - rect.left) / rect.width) * maskCanvas.width;
+    const y = ((e.clientY - rect.top) / rect.height) * maskCanvas.height;
 
-    const scaleFactor = Math.max(canvas.width, canvas.height) / 1000;
+    const scaleFactor = Math.max(maskCanvas.width, maskCanvas.height) / 1000;
     const maskRadius = Math.max(3, (brushSize / 2) * Math.max(0.75, scaleFactor));
-    const displaySize = (maskRadius * 2 * rect.width) / canvas.width;
+    const displaySize = (maskRadius * 2 * rect.width) / maskCanvas.width;
 
     return {
       canvasPt: { x, y },

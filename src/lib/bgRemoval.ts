@@ -6,8 +6,146 @@ export interface RemovalProgress {
   progress: number;
 }
 
+export function isMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile/i.test(ua)) {
+    return true;
+  }
+  if (typeof window !== 'undefined' && typeof screen !== 'undefined') {
+    return navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 1024;
+  }
+  return false;
+}
+
 export function supportsWebGPU(): boolean {
   return typeof navigator !== 'undefined' && 'gpu' in navigator;
+}
+
+export function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+function fitDimensions(
+  srcW: number,
+  srcH: number,
+  maxDim: number,
+): { width: number; height: number; scaled: boolean } {
+  const longest = Math.max(srcW, srcH);
+  if (longest <= maxDim || longest <= 0) {
+    return { width: srcW, height: srcH, scaled: false };
+  }
+  const scale = maxDim / longest;
+  return {
+    width: Math.max(1, Math.round(srcW * scale)),
+    height: Math.max(1, Math.round(srcH * scale)),
+    scaled: true,
+  };
+}
+
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number,
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to encode resized image blob'));
+      },
+      mimeType,
+      quality,
+    );
+  });
+}
+
+export function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load image'));
+    img.src = src;
+  });
+}
+
+/**
+ * Caps working image dimensions (2048px on mobile, 4096px on desktop) so 12MP-48MP
+ * phone camera photos do not blow past mobile browser tab memory limits.
+ * Returns the original blob untouched if already within bounds.
+ */
+export async function normalizeImageForWorkingResolution(
+  blob: Blob,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const maxDim = isMobileDevice() ? 2048 : 4096;
+  const tempUrl = URL.createObjectURL(blob);
+  const canvas = document.createElement('canvas');
+
+  try {
+    const img = await loadImageElement(tempUrl);
+    const srcW = img.naturalWidth;
+    const srcH = img.naturalHeight;
+    const { width, height, scaled } = fitDimensions(srcW, srcH, maxDim);
+
+    if (!scaled) {
+      return { blob, width: srcW, height: srcH };
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return { blob, width: srcW, height: srcH };
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const outputMime =
+      blob.type === 'image/png' || blob.type === 'image/webp' ? blob.type : 'image/jpeg';
+    const resizedBlob = await canvasToBlob(
+      canvas,
+      outputMime,
+      outputMime === 'image/png' ? undefined : 0.94,
+    );
+    return { blob: resizedBlob, width, height };
+  } finally {
+    releaseCanvas(canvas);
+    URL.revokeObjectURL(tempUrl);
+  }
+}
+
+/**
+ * Prepares a compact JPEG input sized to match ISNet's inference window (<= 896px mobile,
+ * <= 1024px desktop) before invoking @imgly/background-removal, reducing WASM heap spikes ~15x.
+ */
+export async function prepareAiInputBlob(
+  imageUrl: string,
+  maxDim: number,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const img = await loadImageElement(imageUrl);
+  const { width, height } = fitDimensions(img.naturalWidth, img.naturalHeight, maxDim);
+
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not acquire 2D context for AI input preparation');
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+    return { blob, width, height };
+  } finally {
+    releaseCanvas(canvas);
+  }
 }
 
 function mapProgress(key: string, current: number, total: number): RemovalProgress {
@@ -28,9 +166,14 @@ export async function runBackgroundRemoval(
     device?: DeviceMode;
     onProgress?: (info: RemovalProgress) => void;
   },
-): Promise<Blob> {
-  const preferredDevice: 'gpu' | 'cpu' =
-    options.device === 'cpu'
+): Promise<{ cutoutBlob: Blob; maskWidth: number; maskHeight: number }> {
+  const mobile = isMobileDevice();
+  const aiMaxDim = mobile ? 896 : 1024;
+
+  // Never enable WebGPU on mobile browsers; mobile WebGPU/JSEP can trigger hard OS OOM kills.
+  const preferredDevice: 'gpu' | 'cpu' = mobile
+    ? 'cpu'
+    : options.device === 'cpu'
       ? 'cpu'
       : options.device === 'gpu'
         ? 'gpu'
@@ -38,9 +181,26 @@ export async function runBackgroundRemoval(
           ? 'gpu'
           : 'cpu';
 
+  let tempBlobUrl: string | null = null;
+  let sourceUrl: string;
+  if (typeof imageSource === 'string') {
+    sourceUrl = imageSource;
+  } else {
+    tempBlobUrl = URL.createObjectURL(imageSource);
+    sourceUrl = tempBlobUrl;
+  }
+
+  let prepared: { blob: Blob; width: number; height: number };
+  try {
+    prepared = await prepareAiInputBlob(sourceUrl, aiMaxDim);
+  } finally {
+    if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
+  }
+
   const buildConfig = (device: 'gpu' | 'cpu'): Config => ({
     model: options.model,
     device,
+    proxyToWorker: false,
     output: {
       format: 'image/png',
       quality: 1,
@@ -51,59 +211,52 @@ export async function runBackgroundRemoval(
   });
 
   try {
-    return await removeBackground(imageSource, buildConfig(preferredDevice));
+    const cutoutBlob = await removeBackground(prepared.blob, buildConfig(preferredDevice));
+    return {
+      cutoutBlob,
+      maskWidth: prepared.width,
+      maskHeight: prepared.height,
+    };
   } catch (err) {
     if (preferredDevice === 'gpu') {
       console.warn('WebGPU background removal failed, falling back to CPU WASM:', err);
-      return await removeBackground(imageSource, buildConfig('cpu'));
+      const cutoutBlob = await removeBackground(prepared.blob, buildConfig('cpu'));
+      return {
+        cutoutBlob,
+        maskWidth: prepared.width,
+        maskHeight: prepared.height,
+      };
     }
     throw err;
   }
 }
 
-export function loadImageElement(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Failed to load image'));
-    img.src = src;
-  });
-}
-
 /**
- * Extracts the alpha channel of the AI cutout PNG into a dedicated grayscale-alpha mask canvas
- * matching the original image's exact pixel dimensions.
- * Storing alpha in a mask canvas allows fast non-destructive Erase/Restore brush strokes
- * and real-time background/shadow compositing.
+ * Extracts the alpha channel of the AI cutout PNG into a white-alpha mask canvas
+ * at the compact AI resolution using Canvas 2D compositing (no ImageData heap copy).
  */
 export async function extractAlphaMask(
   cutoutBlob: Blob,
-  targetWidth: number,
-  targetHeight: number,
+  maskWidth: number,
+  maskHeight: number,
 ): Promise<{ maskCanvas: HTMLCanvasElement; cutoutUrl: string }> {
   const cutoutUrl = URL.createObjectURL(cutoutBlob);
   try {
     const img = await loadImageElement(cutoutUrl);
     const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = targetWidth;
-    maskCanvas.height = targetHeight;
+    maskCanvas.width = maskWidth;
+    maskCanvas.height = maskHeight;
     const ctx = maskCanvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not acquire 2D context for mask canvas');
     }
-    ctx.clearRect(0, 0, targetWidth, targetHeight);
-    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-    const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
-    const data = imageData.data;
-    // Convert pixels into a pure white RGBA mask preserving the exact alpha channel
-    for (let i = 0; i < data.length; i += 4) {
-      data[i] = 255;
-      data[i + 1] = 255;
-      data[i + 2] = 255;
-    }
-    ctx.putImageData(imageData, 0, 0);
+    ctx.clearRect(0, 0, maskWidth, maskHeight);
+    ctx.drawImage(img, 0, 0, maskWidth, maskHeight);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, maskWidth, maskHeight);
+    ctx.globalCompositeOperation = 'source-over';
 
     return { maskCanvas, cutoutUrl };
   } catch (err) {

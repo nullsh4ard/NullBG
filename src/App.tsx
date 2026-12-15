@@ -7,12 +7,16 @@ import { Navbar } from './components/Navbar';
 import { StudioCanvas } from './components/StudioCanvas';
 import {
   extractAlphaMask,
+  isMobileDevice,
   loadImageElement,
+  normalizeImageForWorkingResolution,
+  releaseCanvas,
   runBackgroundRemoval,
 } from './lib/bgRemoval';
 import {
   exportCompositeBlob,
   getExtensionForFormat,
+  releaseScratchCanvas,
   stripFileExtension,
 } from './lib/compositor';
 import { detectDefaultLanguage, TRANSLATIONS } from './lib/i18n';
@@ -82,39 +86,35 @@ export function App() {
 
   const enqueueImageBlob = useCallback(
     async (blob: Blob, name: string) => {
-      const originalUrl = URL.createObjectURL(blob);
-      try {
-        const img = await loadImageElement(originalUrl);
-        const id = crypto.randomUUID();
-        const newJob: ImageJob = {
-          id,
-          name,
-          originalUrl,
-          originalWidth: img.naturalWidth,
-          originalHeight: img.naturalHeight,
-          status: 'queued',
-          stage: 'queued',
-          progress: 0,
-          error: null,
-          modelUsed: model,
-          cutoutUrl: null,
-          maskCanvas: null,
-          maskRevision: 0,
-          history: {
-            undoStack: [],
-            redoStack: [],
-            initialSnapshot: null,
-          },
-          settings: createDefaultSettings(),
-        };
-        setJobs((prev) => [...prev, newJob]);
-        setActiveJobId((prevId) => prevId ?? id);
-        setViewMode('result');
-        setBrushMode('none');
-      } catch (err) {
-        URL.revokeObjectURL(originalUrl);
-        throw err;
-      }
+      const { blob: workingBlob, width, height } =
+        await normalizeImageForWorkingResolution(blob);
+      const originalUrl = URL.createObjectURL(workingBlob);
+      const id = crypto.randomUUID();
+      const newJob: ImageJob = {
+        id,
+        name,
+        originalUrl,
+        originalWidth: width,
+        originalHeight: height,
+        status: 'queued',
+        stage: 'queued',
+        progress: 0,
+        error: null,
+        modelUsed: model,
+        cutoutUrl: null,
+        maskCanvas: null,
+        maskRevision: 0,
+        history: {
+          undoStack: [],
+          redoStack: [],
+          initialSnapshot: null,
+        },
+        settings: createDefaultSettings(),
+      };
+      setJobs((prev) => [...prev, newJob]);
+      setActiveJobId((prevId) => prevId ?? id);
+      setViewMode('result');
+      setBrushMode('none');
     },
     [model],
   );
@@ -192,8 +192,6 @@ export function App() {
     const jobId = nextJob.id;
     const jobModel = nextJob.modelUsed;
     const jobUrl = nextJob.originalUrl;
-    const jobWidth = nextJob.originalWidth;
-    const jobHeight = nextJob.originalHeight;
 
     setJobs((prev) =>
       prev.map((j) =>
@@ -203,7 +201,7 @@ export function App() {
 
     (async () => {
       try {
-        const cutoutBlob = await runBackgroundRemoval(jobUrl, {
+        const { cutoutBlob, maskWidth, maskHeight } = await runBackgroundRemoval(jobUrl, {
           model: jobModel,
           onProgress: ({ stage, progress }) => {
             setJobs((prev) =>
@@ -214,8 +212,8 @@ export function App() {
 
         const { maskCanvas, cutoutUrl } = await extractAlphaMask(
           cutoutBlob,
-          jobWidth,
-          jobHeight,
+          maskWidth,
+          maskHeight,
         );
         const maskCtx = maskCanvas.getContext('2d');
         const initialSnapshot = maskCtx
@@ -225,6 +223,7 @@ export function App() {
         // Verify job was not removed while processing
         const stillExists = jobsRef.current.some((j) => j.id === jobId);
         if (!stillExists) {
+          releaseCanvas(maskCanvas);
           URL.revokeObjectURL(cutoutUrl);
           return;
         }
@@ -233,6 +232,9 @@ export function App() {
           prev.map((j) => {
             if (j.id !== jobId) return j;
             if (j.cutoutUrl) URL.revokeObjectURL(j.cutoutUrl);
+            if (j.maskCanvas && j.maskCanvas !== maskCanvas) {
+              releaseCanvas(j.maskCanvas);
+            }
             return {
               ...j,
               status: 'done',
@@ -258,8 +260,9 @@ export function App() {
           ),
         );
       } finally {
+        // Yield briefly so mobile browsers can reclaim temporary WASM/canvas memory between jobs
+        await new Promise((r) => setTimeout(r, 50));
         processingLockRef.current = false;
-        // Trigger re-check in case another job is queued
         setJobs((prev) => [...prev]);
       }
     })();
@@ -286,12 +289,13 @@ export function App() {
 
   const handleMaskStrokeCommit = useCallback(
     (previousSnapshot: ImageData) => {
+      const maxHistory = isMobileDevice() ? 6 : 15;
       updateActiveJob((job) => ({
         ...job,
         maskRevision: job.maskRevision + 1,
         history: {
           ...job.history,
-          undoStack: [...job.history.undoStack.slice(-19), previousSnapshot],
+          undoStack: [...job.history.undoStack.slice(-(maxHistory - 1)), previousSnapshot],
           redoStack: [],
         },
       }));
@@ -370,12 +374,13 @@ export function App() {
     );
     ctx.putImageData(activeJob.history.initialSnapshot, 0, 0);
 
+    const maxHistory = isMobileDevice() ? 6 : 15;
     updateActiveJob((job) => ({
       ...job,
       maskRevision: job.maskRevision + 1,
       history: {
         ...job.history,
-        undoStack: [...job.history.undoStack.slice(-19), currentSnapshot],
+        undoStack: [...job.history.undoStack.slice(-(maxHistory - 1)), currentSnapshot],
         redoStack: [],
       },
     }));
@@ -385,14 +390,23 @@ export function App() {
     if (!activeJob) return;
     setBrushMode('none');
     setViewMode('result');
-    updateActiveJob((job) => ({
-      ...job,
-      status: 'queued',
-      stage: 'queued',
-      progress: 0,
-      error: null,
-      modelUsed: model,
-    }));
+    updateActiveJob((job) => {
+      releaseCanvas(job.maskCanvas);
+      return {
+        ...job,
+        status: 'queued',
+        stage: 'queued',
+        progress: 0,
+        error: null,
+        modelUsed: model,
+        maskCanvas: null,
+        history: {
+          undoStack: [],
+          redoStack: [],
+          initialSnapshot: null,
+        },
+      };
+    });
   }, [activeJob, model, updateActiveJob]);
 
   const handleRemoveJob = useCallback((id: string) => {
@@ -404,6 +418,7 @@ export function App() {
         if (target.settings.background.imageUrl) {
           URL.revokeObjectURL(target.settings.background.imageUrl);
         }
+        releaseCanvas(target.maskCanvas);
       }
       const next = prev.filter((j) => j.id !== id);
       setActiveJobId((curr) => (curr === id ? next[0]?.id ?? null : curr));
@@ -418,7 +433,9 @@ export function App() {
       if (j.settings.background.imageUrl) {
         URL.revokeObjectURL(j.settings.background.imageUrl);
       }
+      releaseCanvas(j.maskCanvas);
     }
+    releaseScratchCanvas();
     setJobs([]);
     setActiveJobId(null);
     setBrushMode('none');

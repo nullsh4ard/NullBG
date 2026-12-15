@@ -1,3 +1,4 @@
+import { releaseCanvas } from './bgRemoval';
 import type {
   BackgroundConfig,
   ExportFormat,
@@ -79,6 +80,24 @@ export const GRADIENT_PRESETS: GradientPreset[] = [
   },
 ];
 
+let scratchCanvas: HTMLCanvasElement | null = null;
+
+function getScratchCanvas(width: number, height: number): HTMLCanvasElement {
+  if (!scratchCanvas) {
+    scratchCanvas = document.createElement('canvas');
+  }
+  if (scratchCanvas.width !== width || scratchCanvas.height !== height) {
+    scratchCanvas.width = width;
+    scratchCanvas.height = height;
+  }
+  return scratchCanvas;
+}
+
+export function releaseScratchCanvas(): void {
+  releaseCanvas(scratchCanvas);
+  scratchCanvas = null;
+}
+
 function drawCoverImage(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -137,6 +156,8 @@ export interface RenderCompositeOptions {
   bgImage?: HTMLImageElement | null;
   shadow: ShadowConfig;
   forceOpaqueWhite?: boolean;
+  outputWidth?: number;
+  outputHeight?: number;
 }
 
 export function renderComposite({
@@ -147,9 +168,13 @@ export function renderComposite({
   bgImage,
   shadow,
   forceOpaqueWhite = false,
+  outputWidth,
+  outputHeight,
 }: RenderCompositeOptions): void {
-  const width = maskCanvas.width;
-  const height = maskCanvas.height;
+  const width = outputWidth ?? (originalImage.naturalWidth || maskCanvas.width);
+  const height = outputHeight ?? (originalImage.naturalHeight || maskCanvas.height);
+
+  if (width <= 0 || height <= 0) return;
 
   if (targetCanvas.width !== width || targetCanvas.height !== height) {
     targetCanvas.width = width;
@@ -179,7 +204,6 @@ export function renderComposite({
     const scaleFactor = Math.max(width, height) / 1000;
     const blurPx = Math.max(1, background.blurAmount * Math.max(0.75, scaleFactor));
     ctx.filter = `blur(${blurPx}px)`;
-    // Slightly overscale to avoid blurred dark edge artifacts
     const pad = blurPx * 2;
     ctx.drawImage(originalImage, -pad, -pad, width + pad * 2, height + pad * 2);
     ctx.restore();
@@ -192,17 +216,20 @@ export function renderComposite({
     }
   }
 
-  // 2. Build masked foreground on a scratch canvas
-  const fgCanvas = document.createElement('canvas');
-  fgCanvas.width = width;
-  fgCanvas.height = height;
+  // 2. Build masked foreground on a single reusable scratch canvas
+  const fgCanvas = getScratchCanvas(width, height);
   const fgCtx = fgCanvas.getContext('2d');
   if (!fgCtx) return;
 
+  fgCtx.save();
+  fgCtx.globalCompositeOperation = 'source-over';
+  fgCtx.clearRect(0, 0, width, height);
+  fgCtx.imageSmoothingEnabled = true;
+  fgCtx.imageSmoothingQuality = 'high';
   fgCtx.drawImage(originalImage, 0, 0, width, height);
   fgCtx.globalCompositeOperation = 'destination-in';
   fgCtx.drawImage(maskCanvas, 0, 0, width, height);
-  fgCtx.globalCompositeOperation = 'source-over';
+  fgCtx.restore();
 
   // 3. Optional drop shadow under foreground
   if (shadow.enabled) {
@@ -226,6 +253,8 @@ export function computeMaskBoundingBox(
   const ctx = maskCanvas.getContext('2d');
   if (!ctx) return null;
   const { width, height } = maskCanvas;
+  if (width <= 0 || height <= 0) return null;
+
   const data = ctx.getImageData(0, 0, width, height).data;
 
   let minX = width;
@@ -259,55 +288,69 @@ export function computeMaskBoundingBox(
 }
 
 export async function exportCompositeBlob(
-  options: Omit<RenderCompositeOptions, 'targetCanvas' | 'forceOpaqueWhite'> & {
+  options: Omit<
+    RenderCompositeOptions,
+    'targetCanvas' | 'forceOpaqueWhite' | 'outputWidth' | 'outputHeight'
+  > & {
     format: ExportFormat;
     quality: number;
     autoCrop: boolean;
   },
 ): Promise<Blob> {
+  const fullWidth = options.originalImage.naturalWidth || options.maskCanvas.width;
+  const fullHeight = options.originalImage.naturalHeight || options.maskCanvas.height;
+
   const fullCanvas = document.createElement('canvas');
-  renderComposite({
-    ...options,
-    targetCanvas: fullCanvas,
-    forceOpaqueWhite: options.format === 'image/jpeg',
-  });
+  let croppedCanvas: HTMLCanvasElement | null = null;
 
-  let outputCanvas = fullCanvas;
+  try {
+    renderComposite({
+      ...options,
+      targetCanvas: fullCanvas,
+      forceOpaqueWhite: options.format === 'image/jpeg',
+      outputWidth: fullWidth,
+      outputHeight: fullHeight,
+    });
 
-  if (options.autoCrop) {
-    const bbox = computeMaskBoundingBox(options.maskCanvas);
-    if (bbox && bbox.width > 0 && bbox.height > 0) {
-      const cropped = document.createElement('canvas');
-      cropped.width = bbox.width;
-      cropped.height = bbox.height;
-      const cropCtx = cropped.getContext('2d');
-      if (cropCtx) {
-        cropCtx.drawImage(
-          fullCanvas,
-          bbox.x,
-          bbox.y,
-          bbox.width,
-          bbox.height,
-          0,
-          0,
-          bbox.width,
-          bbox.height,
-        );
-        outputCanvas = cropped;
+    let outputCanvas = fullCanvas;
+
+    if (options.autoCrop) {
+      const bbox = computeMaskBoundingBox(options.maskCanvas);
+      if (bbox && bbox.width > 0 && bbox.height > 0) {
+        const scaleX = fullWidth / Math.max(1, options.maskCanvas.width);
+        const scaleY = fullHeight / Math.max(1, options.maskCanvas.height);
+
+        const sx = Math.max(0, Math.floor(bbox.x * scaleX));
+        const sy = Math.max(0, Math.floor(bbox.y * scaleY));
+        const sw = Math.min(fullWidth - sx, Math.max(1, Math.ceil(bbox.width * scaleX)));
+        const sh = Math.min(fullHeight - sy, Math.max(1, Math.ceil(bbox.height * scaleY)));
+
+        croppedCanvas = document.createElement('canvas');
+        croppedCanvas.width = sw;
+        croppedCanvas.height = sh;
+        const cropCtx = croppedCanvas.getContext('2d');
+        if (cropCtx) {
+          cropCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          outputCanvas = croppedCanvas;
+        }
       }
     }
-  }
 
-  return new Promise((resolve, reject) => {
-    outputCanvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Failed to encode image blob'));
-      },
-      options.format,
-      options.format === 'image/png' ? undefined : options.quality,
-    );
-  });
+    return await new Promise<Blob>((resolve, reject) => {
+      outputCanvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Failed to encode image blob'));
+        },
+        options.format,
+        options.format === 'image/png' ? undefined : options.quality,
+      );
+    });
+  } finally {
+    releaseCanvas(fullCanvas);
+    releaseCanvas(croppedCanvas);
+    releaseScratchCanvas();
+  }
 }
 
 export function getExtensionForFormat(format: ExportFormat): string {
