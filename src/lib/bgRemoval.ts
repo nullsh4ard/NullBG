@@ -159,6 +159,30 @@ function mapProgress(key: string, current: number, total: number): RemovalProgre
   };
 }
 
+/**
+ * Quickly checks whether a cutout PNG is completely blank/transparent (e.g. WebGPU FP16 NaN output).
+ */
+async function isCutoutEmpty(cutoutBlob: Blob): Promise<boolean> {
+  const tempUrl = URL.createObjectURL(cutoutBlob);
+  const canvas = document.createElement('canvas');
+  try {
+    const img = await loadImageElement(tempUrl);
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    ctx.drawImage(img, 0, 0, 64, 64);
+    const data = ctx.getImageData(0, 0, 64, 64).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 12) return false;
+    }
+    return true;
+  } finally {
+    releaseCanvas(canvas);
+    URL.revokeObjectURL(tempUrl);
+  }
+}
+
 export async function runBackgroundRemoval(
   imageSource: string | Blob,
   options: {
@@ -170,16 +194,13 @@ export async function runBackgroundRemoval(
   const mobile = isMobileDevice();
   const aiMaxDim = mobile ? 896 : 1024;
 
-  // Never enable WebGPU on mobile browsers; mobile WebGPU/JSEP can trigger hard OS OOM kills.
-  const preferredDevice: 'gpu' | 'cpu' = mobile
-    ? 'cpu'
-    : options.device === 'cpu'
+  // Never enable WebGPU on mobile browsers or for isnet_fp16 (WebGPU FP16 shaders can produce NaN/blank outputs).
+  const preferredDevice: 'gpu' | 'cpu' =
+    mobile || options.model === 'isnet_fp16' || options.device === 'cpu'
       ? 'cpu'
-      : options.device === 'gpu'
+      : options.device === 'gpu' || supportsWebGPU()
         ? 'gpu'
-        : supportsWebGPU()
-          ? 'gpu'
-          : 'cpu';
+        : 'cpu';
 
   let tempBlobUrl: string | null = null;
   let sourceUrl: string;
@@ -197,8 +218,8 @@ export async function runBackgroundRemoval(
     if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
   }
 
-  const buildConfig = (device: 'gpu' | 'cpu'): Config => ({
-    model: options.model,
+  const buildConfig = (model: ModelPreset, device: 'gpu' | 'cpu'): Config => ({
+    model,
     device,
     proxyToWorker: false,
     output: {
@@ -210,25 +231,48 @@ export async function runBackgroundRemoval(
     },
   });
 
-  try {
-    const cutoutBlob = await removeBackground(prepared.blob, buildConfig(preferredDevice));
-    return {
-      cutoutBlob,
-      maskWidth: prepared.width,
-      maskHeight: prepared.height,
-    };
-  } catch (err) {
-    if (preferredDevice === 'gpu') {
-      console.warn('WebGPU background removal failed, falling back to CPU WASM:', err);
-      const cutoutBlob = await removeBackground(prepared.blob, buildConfig('cpu'));
-      return {
-        cutoutBlob,
-        maskWidth: prepared.width,
-        maskHeight: prepared.height,
-      };
+  let lastError: unknown = null;
+
+  const attemptRemoval = async (
+    model: ModelPreset,
+    device: 'gpu' | 'cpu',
+  ): Promise<Blob | null> => {
+    try {
+      const blob = await removeBackground(prepared.blob, buildConfig(model, device));
+      if (await isCutoutEmpty(blob)) {
+        console.warn(`Empty transparent cutout from model=${model} on device=${device}`);
+        lastError = new Error(`Model ${model} produced an empty cutout`);
+        return null;
+      }
+      return blob;
+    } catch (err) {
+      console.warn(`Background removal failed for model=${model} device=${device}:`, err);
+      lastError = err;
+      return null;
     }
-    throw err;
+  };
+
+  let cutoutBlob = await attemptRemoval(options.model, preferredDevice);
+
+  if (!cutoutBlob && preferredDevice === 'gpu') {
+    cutoutBlob = await attemptRemoval(options.model, 'cpu');
   }
+
+  if (!cutoutBlob && options.model === 'isnet_fp16') {
+    cutoutBlob = await attemptRemoval('isnet_quint8', 'cpu');
+  }
+
+  if (!cutoutBlob) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('Background removal failed');
+  }
+
+  return {
+    cutoutBlob,
+    maskWidth: prepared.width,
+    maskHeight: prepared.height,
+  };
 }
 
 /**
