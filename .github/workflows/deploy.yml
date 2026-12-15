@@ -1,4 +1,4 @@
-name: Deploy OpenBG to GitHub Pages
+name: Deploy NullBG to GitHub Pages
 
 on:
   push:

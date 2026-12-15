@@ -1,8 +1,8 @@
-# OpenBG — Free Open-Source AI Background Remover
+# NullBG — Free Open-Source AI Background Remover
 
-**OpenBG** is a free, privacy-first, open-source alternative to remove.bg that runs **100% inside your web browser**. No servers, no API keys, no watermarks, no credit limits — and ready to deploy on **GitHub Pages** for free.
+**NullBG** is a free, privacy-first, open-source alternative to remove.bg that runs **100% inside your web browser**. No servers, no API keys, no watermarks, no credit limits — and ready to deploy on **GitHub Pages** for free.
 
-> **Slovensky:** OpenBG je bezplatná open-source alternatíva k remove.bg. Odstraňovanie pozadia pomocou umelej inteligencie beží priamo v tvojom prehliadači (WebGPU / WebAssembly) — žiadne fotky sa nikam neodosielajú a stiahneš si plné HD rozlíšenie zadarmo.
+> **Slovensky:** NullBG je bezplatná open-source alternatíva k remove.bg. Odstraňovanie pozadia pomocou umelej inteligencie beží priamo v tvojom prehliadači (WebGPU / WebAssembly) — žiadne fotky sa nikam neodosielajú a stiahneš si plné HD rozlíšenie zadarmo.
 
 ---
 

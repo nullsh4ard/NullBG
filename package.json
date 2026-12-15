@@ -1,5 +1,5 @@
 {
-  "name": "openbg",
+  "name": "nullbg",
   "private": false,
   "version": "1.0.0",
   "description": "Free, open-source, 100% client-side AI background remover built with React, Vite, and @imgly/background-removal.",

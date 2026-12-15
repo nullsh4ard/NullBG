@@ -477,7 +477,7 @@ export function App() {
     const blob = await buildJobBlob(activeJob, false);
     const ext = getExtensionForFormat(activeJob.settings.exportFormat);
     const base = stripFileExtension(activeJob.name);
-    triggerBlobDownload(blob, `${base}-openbg.${ext}`);
+    triggerBlobDownload(blob, `${base}-nullbg.${ext}`);
   }, [activeJob, buildJobBlob]);
 
   const handleCopyPng = useCallback(async (): Promise<boolean> => {
@@ -509,10 +509,10 @@ export function App() {
         const blob = await buildJobBlob(job, false);
         const ext = getExtensionForFormat(job.settings.exportFormat);
         const base = stripFileExtension(job.name);
-        zip.file(`${base}-${i + 1}-openbg.${ext}`, blob);
+        zip.file(`${base}-${i + 1}-nullbg.${ext}`, blob);
       }
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      triggerBlobDownload(zipBlob, 'openbg-cutouts.zip');
+      triggerBlobDownload(zipBlob, 'nullbg-cutouts.zip');
     } finally {
       setZipping(false);
     }

@@ -90,7 +90,7 @@ export interface Translations {
 
 export const TRANSLATIONS: Record<Language, Translations> = {
   sk: {
-    appName: 'OpenBG',
+    appName: 'NullBG',
     tagline: 'Open-Source AI Odstránenie Pozadia',
     privacyBadge: '100% Lokálne v prehliadači',
     modelLabel: 'Kvalita AI',
@@ -128,7 +128,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     featureGithubTitle: 'Otvorený kód & GitHub Pages',
     featureGithubDesc:
       'Forkni repozitár a spusti si vlastný remove.bg zadarmo cez GitHub Actions za menej ako minútu.',
-    footerOpenSource: 'OpenBG je otvorený projekt pre každého.',
+    footerOpenSource: 'NullBG je otvorený projekt pre každého.',
     footerLicense: 'Licencia GNU AGPL-3.0 • Powered by @imgly/background-removal',
     viewResult: 'Výsledok',
     viewSplit: 'Porovnanie',
@@ -181,7 +181,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     cacheClearing: 'Mažem cache...',
   },
   en: {
-    appName: 'OpenBG',
+    appName: 'NullBG',
     tagline: 'Open-Source AI Background Remover',
     privacyBadge: '100% Local in Browser',
     modelLabel: 'AI Quality',
@@ -219,7 +219,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     featureGithubTitle: 'Open Source & GitHub Pages',
     featureGithubDesc:
       'Fork the repository and deploy your own free remove.bg clone on GitHub Pages in under a minute.',
-    footerOpenSource: 'OpenBG is free and open-source software for everyone.',
+    footerOpenSource: 'NullBG is free and open-source software for everyone.',
     footerLicense: 'Licensed under GNU AGPL-3.0 • Powered by @imgly/background-removal',
     viewResult: 'Result',
     viewSplit: 'Split Compare',

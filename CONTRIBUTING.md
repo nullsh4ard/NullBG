@@ -1,6 +1,6 @@
-# Contributing to OpenBG
+# Contributing to NullBG
 
-Thank you for your interest in contributing to **OpenBG**! Every bug report, feature improvement, translation, and pull request helps keep background removal free and accessible for everyone.
+Thank you for your interest in contributing to **NullBG**! Every bug report, feature improvement, translation, and pull request helps keep background removal free and accessible for everyone.
 
 ## Local Development
 
