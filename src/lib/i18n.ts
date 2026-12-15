@@ -45,6 +45,9 @@ export interface Translations {
   brushRestore: string;
   brushOff: string;
   brushSize: string;
+  brushSmart: string;
+  brushManual: string;
+  brushStrength: string;
   undo: string;
   redo: string;
   resetMask: string;
@@ -149,10 +152,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     viewResult: 'Výsledok',
     viewSplit: 'Porovnanie',
     viewOriginal: 'Originál',
-    brushErase: 'Vymazať',
-    brushRestore: 'Obnoviť',
+    brushErase: 'Odstrániť',
+    brushRestore: 'Ponechať',
     brushOff: 'Kurzor',
     brushSize: 'Štetec',
+    brushSmart: 'Smart',
+    brushManual: 'Ručne',
+    brushStrength: 'Rozsah',
     undo: 'Späť',
     redo: 'Znova',
     resetMask: 'Reset masky',
@@ -255,10 +261,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     viewResult: 'Result',
     viewSplit: 'Compare',
     viewOriginal: 'Original',
-    brushErase: 'Erase',
-    brushRestore: 'Restore',
+    brushErase: 'Remove',
+    brushRestore: 'Keep',
     brushOff: 'Pan',
     brushSize: 'Brush',
+    brushSmart: 'Smart',
+    brushManual: 'Manual',
+    brushStrength: 'Reach',
     undo: 'Undo',
     redo: 'Redo',
     resetMask: 'Reset',

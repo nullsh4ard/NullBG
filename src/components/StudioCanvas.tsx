@@ -16,13 +16,15 @@ import {
   RotateCcw,
   SplitSquareHorizontal,
   Undo2,
+  Wand2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { isMobileDevice, loadImageElement, releaseCanvas } from '../lib/bgRemoval';
 import { renderComposite } from '../lib/compositor';
 import type { Translations } from '../lib/i18n';
-import type { BrushMode, ImageJob, ViewMode } from '../types/editor';
+import { applySmartBrush, type SmartBrushPoint } from '../lib/smartBrush';
+import type { BrushEngine, BrushMode, ImageJob, ViewMode } from '../types/editor';
 
 interface StudioCanvasProps {
   t: Translations;
@@ -58,6 +60,7 @@ export function StudioCanvas({
   onClearCache,
 }: StudioCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const strokeOverlayRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [originalImg, setOriginalImg] = useState<HTMLImageElement | null>(null);
   const [bgImg, setBgImg] = useState<HTMLImageElement | null>(null);
@@ -65,10 +68,13 @@ export function StudioCanvas({
   const [splitPos, setSplitPos] = useState<number>(50);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
+  const [brushEngine, setBrushEngine] = useState<BrushEngine>('smart');
+  const [smartStrength, setSmartStrength] = useState<number>(65);
 
   // Brush tracking refs
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const smartPointsRef = useRef<SmartBrushPoint[]>([]);
   const preStrokeSnapshotRef = useRef<ImageData | null>(null);
   const rafRef = useRef<number | null>(null);
   const [cursorPos, setCursorPos] = useState<{
@@ -161,7 +167,68 @@ export function StudioCanvas({
         rafRef.current = null;
       }
       releaseCanvas(canvasRef.current);
+      releaseCanvas(strokeOverlayRef.current);
     };
+  }, []);
+
+  const getMaskBrushRadius = useCallback(
+    (maskCanvas: HTMLCanvasElement) => {
+      const scaleFactor = Math.max(maskCanvas.width, maskCanvas.height) / 1000;
+      return Math.max(3, (brushSize / 2) * Math.max(0.75, scaleFactor));
+    },
+    [brushSize],
+  );
+
+  const drawSmartOverlay = useCallback(
+    (points: SmartBrushPoint[]) => {
+      const overlay = strokeOverlayRef.current;
+      const maskCanvas = job.maskCanvas;
+      if (!overlay || !maskCanvas || brushMode === 'none') return;
+
+      if (overlay.width !== maskCanvas.width || overlay.height !== maskCanvas.height) {
+        overlay.width = maskCanvas.width;
+        overlay.height = maskCanvas.height;
+      }
+
+      const oCtx = overlay.getContext('2d');
+      if (!oCtx) return;
+
+      oCtx.clearRect(0, 0, overlay.width, overlay.height);
+      if (points.length === 0) return;
+
+      const radius = getMaskBrushRadius(maskCanvas);
+      const color =
+        brushMode === 'erase' ? 'rgba(225, 29, 72, 0.45)' : 'rgba(5, 150, 105, 0.45)';
+
+      oCtx.save();
+      oCtx.lineCap = 'round';
+      oCtx.lineJoin = 'round';
+      oCtx.strokeStyle = color;
+      oCtx.fillStyle = color;
+      oCtx.lineWidth = radius * 2;
+
+      if (points.length === 1) {
+        oCtx.beginPath();
+        oCtx.arc(points[0].x, points[0].y, radius, 0, Math.PI * 2);
+        oCtx.fill();
+      } else {
+        oCtx.beginPath();
+        oCtx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          oCtx.lineTo(points[i].x, points[i].y);
+        }
+        oCtx.stroke();
+      }
+      oCtx.restore();
+    },
+    [job.maskCanvas, brushMode, getMaskBrushRadius],
+  );
+
+  const clearSmartOverlay = useCallback(() => {
+    const overlay = strokeOverlayRef.current;
+    if (!overlay || overlay.width === 0 || overlay.height === 0) return;
+    const oCtx = overlay.getContext('2d');
+    oCtx?.clearRect(0, 0, overlay.width, overlay.height);
   }, []);
 
   const paintBrushSegment = useCallback(
@@ -249,7 +316,13 @@ export function StudioCanvas({
     e.currentTarget.setPointerCapture(e.pointerId);
     isDrawingRef.current = true;
     lastPointRef.current = info.canvasPt;
-    paintBrushSegment(info.canvasPt, info.canvasPt);
+
+    if (brushEngine === 'smart') {
+      smartPointsRef.current = [info.canvasPt];
+      drawSmartOverlay(smartPointsRef.current);
+    } else {
+      paintBrushSegment(info.canvasPt, info.canvasPt);
+    }
   };
 
   const handleCanvasPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -267,8 +340,17 @@ export function StudioCanvas({
     });
 
     if (isDrawingRef.current && lastPointRef.current) {
-      paintBrushSegment(lastPointRef.current, info.canvasPt);
-      lastPointRef.current = info.canvasPt;
+      if (brushEngine === 'smart') {
+        const prev = lastPointRef.current;
+        if (Math.hypot(info.canvasPt.x - prev.x, info.canvasPt.y - prev.y) >= 2) {
+          smartPointsRef.current.push(info.canvasPt);
+          lastPointRef.current = info.canvasPt;
+          drawSmartOverlay(smartPointsRef.current);
+        }
+      } else {
+        paintBrushSegment(lastPointRef.current, info.canvasPt);
+        lastPointRef.current = info.canvasPt;
+      }
     }
   };
 
@@ -276,6 +358,25 @@ export function StudioCanvas({
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
     lastPointRef.current = null;
+
+    if (brushEngine === 'smart') {
+      const points = smartPointsRef.current;
+      smartPointsRef.current = [];
+      clearSmartOverlay();
+
+      if (points.length > 0 && originalImg && job.maskCanvas && brushMode !== 'none') {
+        applySmartBrush({
+          originalImage: originalImg,
+          maskCanvas: job.maskCanvas,
+          strokePoints: points,
+          brushRadius: getMaskBrushRadius(job.maskCanvas),
+          mode: brushMode,
+          strength: smartStrength / 100,
+        });
+        redrawComposite();
+      }
+    }
+
     if (preStrokeSnapshotRef.current) {
       onMaskStrokeCommit(preStrokeSnapshotRef.current);
       preStrokeSnapshotRef.current = null;
@@ -399,18 +500,60 @@ export function StudioCanvas({
             </div>
 
             {brushMode !== 'none' && (
-              <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
-                <span className="text-neutral-500 font-medium">{t.brushSize}</span>
-                <input
-                  type="range"
-                  min={8}
-                  max={140}
-                  value={brushSize}
-                  onChange={(e) => onBrushSizeChange(Number(e.target.value))}
-                  className="w-20 accent-neutral-950 cursor-pointer"
-                />
-                <span className="w-7 text-right font-mono text-neutral-700">{brushSize}</span>
-              </div>
+              <>
+                <div className="flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setBrushEngine('smart')}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                      brushEngine === 'smart'
+                        ? 'bg-neutral-950 text-white'
+                        : 'text-neutral-600 hover:text-neutral-950'
+                    }`}
+                  >
+                    <Wand2 className="h-3 w-3" />
+                    <span>{t.brushSmart}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBrushEngine('manual')}
+                    className={`rounded-md px-2 py-1 transition-colors cursor-pointer ${
+                      brushEngine === 'manual'
+                        ? 'bg-neutral-950 text-white'
+                        : 'text-neutral-600 hover:text-neutral-950'
+                    }`}
+                  >
+                    {t.brushManual}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
+                  <span className="text-neutral-500 font-medium">{t.brushSize}</span>
+                  <input
+                    type="range"
+                    min={8}
+                    max={140}
+                    value={brushSize}
+                    onChange={(e) => onBrushSizeChange(Number(e.target.value))}
+                    className="w-16 sm:w-20 accent-neutral-950 cursor-pointer"
+                  />
+                  <span className="w-6 text-right font-mono text-neutral-700">{brushSize}</span>
+                </div>
+
+                {brushEngine === 'smart' && (
+                  <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs">
+                    <span className="text-neutral-500 font-medium">{t.brushStrength}</span>
+                    <input
+                      type="range"
+                      min={25}
+                      max={100}
+                      value={smartStrength}
+                      onChange={(e) => setSmartStrength(Number(e.target.value))}
+                      className="w-14 sm:w-16 accent-neutral-950 cursor-pointer"
+                    />
+                  </div>
+                )}
+              </>
             )}
 
             <div className="flex items-center gap-1">
@@ -493,20 +636,35 @@ export function StudioCanvas({
               draggable={false}
             />
           ) : (
-            <canvas
-              ref={canvasRef}
-              onPointerDown={handleCanvasPointerDown}
-              onPointerMove={handleCanvasPointerMove}
-              onPointerUp={finishStroke}
-              onPointerCancel={finishStroke}
-              onPointerLeave={() => {
-                setCursorPos(null);
-                finishStroke();
-              }}
-              className={`block max-h-[62vh] max-w-full object-contain touch-none ${
-                brushMode !== 'none' ? 'cursor-none' : 'cursor-default'
-              }`}
-            />
+            <>
+              <canvas
+                ref={canvasRef}
+                onPointerDown={handleCanvasPointerDown}
+                onPointerMove={handleCanvasPointerMove}
+                onPointerUp={finishStroke}
+                onPointerCancel={finishStroke}
+                onPointerLeave={() => {
+                  setCursorPos(null);
+                  finishStroke();
+                }}
+                className={`block max-h-[62vh] max-w-full object-contain touch-none ${
+                  brushMode !== 'none' ? 'cursor-none' : 'cursor-default'
+                }`}
+              />
+              {brushMode === 'restore' && viewMode === 'result' && job.status === 'done' && (
+                <img
+                  src={job.originalUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-25"
+                  draggable={false}
+                />
+              )}
+              <canvas
+                ref={strokeOverlayRef}
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              />
+            </>
           )}
 
           {/* Custom Brush Ring */}
